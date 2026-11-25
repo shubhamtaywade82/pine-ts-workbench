@@ -12,6 +12,7 @@ interface TerminalSidebarProps {
   isHalted: boolean;
   isOpen: boolean;
   onClose: () => void;
+  onResizeStart: (e: React.PointerEvent<HTMLDivElement>) => void;
   onFocusPrice: (price: number) => void;
   onHighlightPrice: (price: number | null) => void;
 }
@@ -201,7 +202,7 @@ function TerminalSidebarLevels({
 }
 
 export function TerminalSidebar({
-  state, curPrice, binSize, isHalted, isOpen, onClose, onFocusPrice, onHighlightPrice,
+  state, curPrice, binSize, isHalted, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice,
 }: TerminalSidebarProps): React.JSX.Element {
   const [tab, setTab] = useState<"book" | "split" | "levels">("book");
   const [filter, setFilter] = useState<LevelFilter>("all");
@@ -214,6 +215,7 @@ export function TerminalSidebar({
 
   return (
     <aside className={`${styles.sidebar} ${styles.sidebarMobile} ${isOpen ? styles.sidebarOpen : ""}`}>
+      <div className={styles.sbResize} onPointerDown={onResizeStart} title="Drag to resize" />
       <TerminalSidebarHead
         state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} onClose={onClose}
       />

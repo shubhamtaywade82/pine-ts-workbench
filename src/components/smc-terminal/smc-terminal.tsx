@@ -19,6 +19,7 @@ import { TerminalSidebar } from "./terminal-sidebar";
 import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
 import { useBinanceLive } from "./use-binance-live";
+import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
 import type { LevelFlow } from "@/lib/level-activity";
 import { exportCanvasAsPng, findHoveredRay, formatRayTooltip } from "./terminal-actions";
@@ -31,7 +32,7 @@ const DEFAULT_TF = 5;
 
 const DEF_PARAMS: TerminalParams = {
   zoom: 96, candle: "hollow", theme: "ion", rays: true, ladder: true, fvg: true, filled: false,
-  bos: true, ob: true, liq: true, pd: false, flow: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, bin: 0.05, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, raySpan: "birth", speed: 1, follow: true,
+  bos: true, ob: true, liq: true, pd: false, flow: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, bin: 0.05, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, raySpan: "birth", speed: 1, follow: true, sideW: 380, sideCollapsed: false,
 };
 
 export function SmcTerminal(): React.JSX.Element {
@@ -96,6 +97,9 @@ export function SmcTerminal(): React.JSX.Element {
     lastHoverRenderRef.current = now;
     setHover(pos);
   }, []);
+
+  const commitSideW = useCallback((w: number) => onParamChange("sideW", w), [onParamChange]);
+  const { gridRef, onResizeStart } = useSidebarResize(params.sideW, commitSideW);
 
   const { dragRef, onPointerDown, onPointerMove, onPointerUp, resetView } = useTerminalGestures({
     canvasRef: overlayRef, viewportRef, dimsRef, simRef, setHover: updateHover, onParamChange, addToast, setFocusPrice,
@@ -293,7 +297,11 @@ export function SmcTerminal(): React.JSX.Element {
         onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
       />
 
-      <main className={styles.mainGrid}>
+      <main
+        ref={gridRef}
+        className={`${styles.mainGrid} ${params.sideCollapsed ? styles.sideCollapsed : ""}`}
+        style={{ "--sideW": params.sideCollapsed ? "0px" : `${params.sideW}px` } as React.CSSProperties}
+      >
         <div ref={wrapRef} className={styles.chartWrap}>
           <canvas ref={sceneRef} className={`${styles.canvasLayer} ${styles.sceneCanvas}`} />
           <canvas
@@ -321,7 +329,15 @@ export function SmcTerminal(): React.JSX.Element {
           )}
         </div>
 
+        <button
+          type="button" className={styles.sideTab} onClick={() => onParamChange("sideCollapsed", !params.sideCollapsed)}
+          title={params.sideCollapsed ? "Show sidebar" : "Hide sidebar"} aria-expanded={!params.sideCollapsed}
+        >
+          {params.sideCollapsed ? "‹" : "›"}
+        </button>
+
         <TerminalSidebar
+          onResizeStart={onResizeStart}
           state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}

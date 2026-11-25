@@ -85,6 +85,9 @@ export interface TerminalParams {
   raySpan: RaySpan;
   speed: number;
   follow: boolean;
+  /** Desktop sidebar width in px; the drag handle commits it on release. */
+  sideW: number;
+  sideCollapsed: boolean;
 }
 
 export interface PlotLayout {

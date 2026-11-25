@@ -4,7 +4,7 @@
   --bid: #19E3B1; --bid-deep: #0E8F76; --ask: #FF4D6D; --ask-deep: #A62643;
   --amber: #FFB224; --cyan: #3FC1FF; --lime: #9BE84C; --violet: #8F7BFF;
   --ok: #2BE08F; --warn: #FFB224; --danger: #FF3B5C; --info: #3FC1FF;
-  --hdrH: 56px; --deckH: 92px; --sideW: 380px;
+  --hdrH: 56px; --deckH: 46px; --sideW: 380px;
   position: relative; width: 100%; height: 100vh; height: 100dvh; background: var(--bg0);
   color: var(--text); font-family: "Space Grotesk", system-ui, sans-serif;
   overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; -webkit-font-smoothing: antialiased;
@@ -81,6 +81,16 @@
 .sideCnt { background: var(--violet); color: #0B0820; font-size: 9px; font-weight: 600; border-radius: 8px; padding: 1px 6px; }
 
 .mainGrid { display: grid; grid-template-columns: 1fr var(--sideW); min-height: 0; position: relative; z-index: 1; }
+@media (min-width: 901px) { .sideCollapsed .sidebar { visibility: hidden; border-left: 0; } }
+.sideTab {
+  position: absolute; top: 50%; right: var(--sideW); z-index: 8; transform: translateY(-50%);
+  width: 14px; height: 48px; padding: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(16,28,48,.9); border: 1px solid var(--line2); border-right: 0; border-radius: 7px 0 0 7px;
+  color: var(--muted); font-size: 14px; cursor: pointer; opacity: .55; transition: opacity .15s;
+}
+.sideTab:hover { opacity: 1; color: var(--text); }
+.sbResize { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; z-index: 4; cursor: col-resize; touch-action: none; }
+.sbResize:hover, .sbResize:active { background: rgba(63,193,255,.35); }
 .chartWrap { position: relative; min-width: 0; min-height: 0; background: linear-gradient(180deg, var(--bg1), var(--bg0) 70%); overflow: hidden; }
 .canvasLayer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sceneCanvas { pointer-events: none; }
@@ -110,7 +120,7 @@
   font-family: "IBM Plex Mono", monospace; font-size: 10px; line-height: 1.55; box-shadow: 0 8px 24px rgba(0,0,0,.5);
 }
 
-.sidebar { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
+.sidebar { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
 .sbHead { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
 .sbTitle { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .18em; color: var(--muted); }
 .statusDot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 8px var(--lime); animation: dotPulse 1.6s infinite; }
@@ -339,10 +349,20 @@
 
 
 .deck {
-  display: flex; gap: 20px; align-items: stretch; padding: 9px 14px 11px; overflow-x: auto;
+  display: flex; gap: 8px; align-items: center; padding: 6px 14px; overflow-x: auto;
   background: linear-gradient(0deg, rgba(16,28,48,.95), rgba(11,20,36,.95));
   border-top: 1px solid var(--line); min-height: var(--deckH); z-index: 2;
 }
+.deckPanel {
+  position: fixed; left: 14px; bottom: calc(var(--deckH) + 8px); z-index: 30; width: min(820px, calc(100vw - 28px));
+  max-height: calc(100dvh - var(--hdrH) - var(--deckH) - 24px); overflow-y: auto;
+  display: flex; flex-wrap: wrap; gap: 14px 22px; padding: 12px 14px;
+  background: rgba(11,20,36,.97); border: 1px solid var(--line2); border-radius: 10px;
+  box-shadow: 0 16px 48px rgba(0,0,0,.6); backdrop-filter: blur(6px);
+}
+.deckSpacer { flex: 1; }
+.deckField { display: flex; flex-direction: column; gap: 1px; }
+.deckField label { font-size: 8px; color: var(--faint); letter-spacing: .1em; }
 .deckGrp { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .deckLabel { font-family: "IBM Plex Mono", monospace; font-size: 8px; letter-spacing: .24em; color: var(--faint); }
 .deckRow { display: flex; gap: 7px; align-items: center; }
@@ -379,11 +399,10 @@
 .toastOk { border-left-color: var(--ok); }
 .scrim { position: fixed; inset: 0; z-index: 40; background: rgba(4,7,15,.6); backdrop-filter: blur(2px); }
 
-@media (max-width: 1400px) { .terminalContainer { --sideW: 348px; } }
-@media (max-width: 1120px) { .terminalContainer { --sideW: 300px; } }
 @media (max-width: 900px) {
   .mainGrid { grid-template-columns: 1fr; }
   .sideToggle { display: flex; }
+  .sideTab, .sbResize { display: none; }
   .sidebarMobile {
     position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 92vw); z-index: 50;
     transform: translateX(102%); transition: transform .3s cubic-bezier(.2,.8,.2,1); box-shadow: -20px 0 60px rgba(0,0,0,.5);
