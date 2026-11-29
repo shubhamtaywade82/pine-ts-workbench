@@ -65,4 +65,23 @@ describe("chart formations", () => {
     expect(full).toEqual(early);
     expect(early.length).toBeGreaterThan(0);
   });
+
+  it("finds a head and shoulders and confirms it below the neckline", () => {
+    const bars = path([100, 105, 102, 109, 102.5, 105.3, 100, 97]);
+    const hs = detectFormations(bars, bars.length).find((f) => f.kind === "HEAD AND SHOULDERS");
+    expect(hs).toBeDefined();
+    expect(hs!.events[0]?.kind).toBe("BREAKDOWN");
+    expect(hs!.status).toBe("confirmed");
+  });
+
+  it("finds an inverse head and shoulders", () => {
+    expect(kinds(path([110, 105, 108, 101, 107.5, 104.7, 110, 113]))).toContain("INVERSE HEAD AND SHOULDERS");
+  });
+
+  it("finds a bull flag after a sharp pole and measures the move from the pole", () => {
+    const bars = path([100, 100.5, 112, 110, 111.5, 109.5, 111, 109, 114, 115], 4);
+    const flag = detectFormations(bars, bars.length).find((f) => f.kind === "BULL FLAG");
+    expect(flag).toBeDefined();
+    expect(flag!.height).toBeGreaterThan(4);
+  });
 });

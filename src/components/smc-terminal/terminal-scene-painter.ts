@@ -1,4 +1,4 @@
-import { NORMAL, type PlotLayout, type RayHit, type TerminalParams, type ThemeColors, type ViewportState } from "./terminal-types";
+import { NORMAL, type LabelHit, type PlotLayout, type RayHit, type TerminalParams, type ThemeColors, type ViewportState } from "./terminal-types";
 import { type SimulationState, clamp } from "./terminal-simulation";
 import { fmtP, fmtT, rgba, tickDecimals } from "./terminal-formatters";
 import { drawSmcLayers } from "./terminal-smc-painter";
@@ -12,6 +12,13 @@ interface SceneContext {
   layout: PlotLayout;
   viewport: ViewportState;
   bw: number;
+  /** Collects every hoverable label drawn this frame. */
+  labels: LabelHit[];
+}
+
+export interface SceneHits {
+  rays: RayHit[];
+  labels: LabelHit[];
 }
 
 const X = (i: number, v: ViewportState, l: PlotLayout): number =>
@@ -258,7 +265,7 @@ export function drawScene(
   timeH: number,
   totalW: number,
   totalH: number,
-): RayHit[] {
+): SceneHits {
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, totalW, totalH);
   const floor = Math.floor(state.playhead);
@@ -268,7 +275,7 @@ export function drawScene(
   const i1 = Math.min(floor - 1, state.bars.length - 1, Math.ceil(left + viewport.visible) + 1);
   const range = viewport.maxP - viewport.minP;
   const pstep = niceAxisStep(range, state.tick);
-  const ctx: SceneContext = { c, layout, viewport, bw };
+  const ctx: SceneContext = { c, layout, viewport, bw, labels: [] };
 
   if (params.grid && params.gridAlpha > 0) drawGrid(ctx, pstep, i0, i1, params.gridAlpha);
   drawFvgZones(ctx, state, floor, params, theme);
@@ -298,5 +305,5 @@ export function drawScene(
   }
 
   drawAxes(ctx, state, pstep, i0, i1, axisW, timeH, totalW, totalH);
-  return hits;
+  return { rays: hits, labels: ctx.labels };
 }

@@ -12,7 +12,8 @@ import {
   type SimulationState, type UiState,
 } from "./terminal-simulation";
 import { initAudio, isSoundEnabled, playSound, setSoundMuted } from "./terminal-audio";
-import { drawScene, haveInputsChanged, sceneInputs } from "./terminal-scene-painter";
+import { drawScene, haveInputsChanged, sceneInputs, type SceneHits } from "./terminal-scene-painter";
+import { LabelTooltip, findHoveredLabel } from "./terminal-label-tooltip";
 import { drawOverlay, type FlashEvent } from "./terminal-overlay-painter";
 import { TerminalHeader } from "./terminal-header";
 import { bookBalance, computeMarketContext } from "./terminal-market-context";
@@ -84,7 +85,7 @@ export function SmcTerminal(): React.JSX.Element {
   const wrapRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLDetailsElement>(null);
   const sceneInputsRef = useRef<unknown[] | null>(null);
-  const rayHitsRef = useRef<RayHit[]>([]);
+  const hitsRef = useRef<SceneHits>({ rays: [], labels: [] });
   const flashesRef = useRef<FlashEvent[]>([]);
   const viewportRef = useRef<ViewportState>({ center: 167, visible: 96, tCenter: 167, tVisible: 96, minP: 70, maxP: 75, tMinP: 70, tMaxP: 75 });
   const dimsRef = useRef({ w: 800, h: 500, dpr: 1, axisW: 64, timeH: 26 });
@@ -130,10 +131,16 @@ export function SmcTerminal(): React.JSX.Element {
   }, []);
 
   // The canvas reads the ref every frame; React state only feeds the tooltip, so it updates at ~10Hz.
+  const trailingHoverRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const updateHover = useCallback((pos: { px: number; py: number } | null) => {
     hoverRef.current = pos;
     const now = performance.now();
-    if (pos !== null && now - lastHoverRenderRef.current < HOVER_RENDER_MS) return;
+    clearTimeout(trailingHoverRef.current);
+    if (pos !== null && now - lastHoverRenderRef.current < HOVER_RENDER_MS) {
+      // Throttled moves still land: the last position is rendered once the pointer settles, or the tooltip shows a stale spot.
+      trailingHoverRef.current = setTimeout(() => { lastHoverRenderRef.current = performance.now(); setHover(hoverRef.current); }, HOVER_RENDER_MS);
+      return;
+    }
     lastHoverRenderRef.current = now;
     setHover(pos);
   }, []);
@@ -294,7 +301,7 @@ export function SmcTerminal(): React.JSX.Element {
       const inputs = sceneRef.current ? sceneInputs(sim, v, params, themeColors, plot, dpr, hl, sceneRef.current) : null;
       if (sc && inputs && haveInputsChanged(sceneInputsRef.current, inputs)) {
         sceneInputsRef.current = inputs;
-        rayHitsRef.current = drawScene(sc, sim, v, params, themeColors, plot, dpr, hl, axisW, timeH, w, h);
+        hitsRef.current = drawScene(sc, sim, v, params, themeColors, plot, dpr, hl, axisW, timeH, w, h);
       }
       if (oc) {
         const map = aggregateSnap(sim.snaps[Math.floor(sim.playhead)] ?? [], params.bin, sim.tick);
@@ -328,7 +335,8 @@ export function SmcTerminal(): React.JSX.Element {
   }, [params.follow, isLiveFeed, onParamChange, resetView]);
 
   const onExportPng = () => { exportCanvasAsPng(sceneRef.current, overlayRef.current, symbol, ui.tf, ui.seed); addToast("Frame exported as PNG", "ok"); };
-  const hitRay = findHoveredRay(hover, rayHitsRef.current);
+  const hoveredLabel = findHoveredLabel(hover, hitsRef.current.labels);
+  const hitRay = hoveredLabel ? null : findHoveredRay(hover, hitsRef.current.rays);
   const rayInfo = hitRay ? formatRayTooltip(hitRay, Math.floor(ui.playhead), ui.tf) : null;
 
   return (
@@ -393,6 +401,9 @@ export function SmcTerminal(): React.JSX.Element {
             onParamChange={onParamChange} onResetView={resetView} onExportPng={onExportPng}
           />
           {isHalted && <div className={styles.banner}>⏻ KILL SWITCH ENGAGED — ENGINE HALTED</div>}
+          {hover && hoveredLabel && (
+            <LabelTooltip hover={hover} labels={hitsRef.current.labels} journal={insights.journal} scope={{ symbol, tf: ui.tf }} bars={ui.sim.bars} count={closedBars} maxLeft={dimsRef.current.w - 280} />
+          )}
           {rayInfo && hover && (
             <div className={styles.tooltip} style={{ left: Math.min(hover.px + 14, dimsRef.current.w - 240), top: Math.max(10, hover.py - 60) }}>
               <div style={{ fontWeight: 600, color: rayInfo.col }}>{rayInfo.title}</div>

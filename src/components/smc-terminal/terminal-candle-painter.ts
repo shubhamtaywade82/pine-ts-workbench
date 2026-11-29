@@ -1,4 +1,4 @@
-import type { Bar, PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
+import type { Bar, LabelHit, PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
 import type { SimulationState } from "./terminal-simulation";
 import { drawRoundRect, rgba } from "./terminal-formatters";
 import { detectCandles, detectForming, type CandleDetection } from "./terminal-candles";
@@ -8,6 +8,7 @@ interface PaintContext {
   layout: PlotLayout;
   viewport: ViewportState;
   bw: number;
+  labels?: LabelHit[];
 }
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -113,6 +114,15 @@ function drawDetection(ctx: PaintContext, bars: Bar[], d: CandleDetection, theme
   const rect = drawPill(ctx, d, ext, col, taken, detail.note);
   if (!rect) return;
   taken.push(rect);
+  ctx.labels?.push({
+    ...rect, title: d.name, color: col,
+    lines: [
+      `${d.dir === "neutral" ? "Neutral" : d.dir === "bull" ? "Bullish" : "Bearish"} ${d.endIdx > d.startIdx ? `${d.endIdx - d.startIdx + 1}-candle ` : ""}pattern${d.status === "forming" ? ", still forming" : ", confirmed on close"}`,
+      ...(d.note ? [d.note] : []),
+      ...(d.also.length ? [`Also: ${d.also.join(", ")}`] : []),
+    ],
+    signal: d.dir !== "neutral" && d.status === "confirmed" ? { kind: d.name, dir: d.dir === "bull" ? 1 : -1 } : undefined,
+  });
   if (detail.box && d.endIdx > d.startIdx) drawFormationBox(ctx, d, ext, col);
 }
 

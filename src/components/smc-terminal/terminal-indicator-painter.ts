@@ -1,4 +1,4 @@
-import type { PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
+import type { LabelHit, PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
 import type { SimulationState } from "./terminal-simulation";
 import { drawRoundRect, rgba } from "./terminal-formatters";
 import { detectIndicatorEvents, FAST_EMA, indicatorSeries, SLOW_EMA, type IndicatorEvent, type IndicatorSeries } from "./terminal-indicators";
@@ -8,6 +8,7 @@ interface PaintContext {
   layout: PlotLayout;
   viewport: ViewportState;
   bw: number;
+  labels?: LabelHit[];
 }
 
 const FONT = '600 8px "IBM Plex Mono", monospace';
@@ -19,6 +20,14 @@ const NEUTRAL = "#8CA0BF";
 const MAX_EVENTS = [3, 8, 16] as const;
 const LABEL: Record<IndicatorEvent["kind"], string> = {
   "EMA CROSS": `EMA ${FAST_EMA}/${SLOW_EMA}`, "VWAP CROSS": "VWAP", "RSI DIV": "RSI DIV", SQUEEZE: "SQUEEZE", "SQUEEZE BREAK": "SQZ BREAK",
+};
+
+const MEANING: Record<IndicatorEvent["kind"], string> = {
+  "EMA CROSS": `EMA ${FAST_EMA} crossed EMA ${SLOW_EMA} on this close`,
+  "VWAP CROSS": "Closed across session VWAP after 3 closes on the other side",
+  "RSI DIV": "Price made a new swing extreme that RSI did not confirm",
+  SQUEEZE: "Bollinger band at its narrowest in 100 bars: a move often follows, either way",
+  "SQUEEZE BREAK": "First close outside the band after a squeeze",
 };
 
 const xOf = (i: number, ctx: PaintContext): number =>
@@ -81,6 +90,7 @@ function drawEvent(ctx: PaintContext, e: IndicatorEvent, bars: SimulationState["
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillText(text, x, y + 0.5);
+  ctx.labels?.push({ x: x - w / 2, y: y - 6, w, h: 12, title: text, color: col, lines: [MEANING[e.kind]], signal: e.dir ? { kind: e.kind, dir: e.dir } : undefined });
 }
 
 /** EMA 9/21 and session VWAP lines, plus the newest indicator events (crosses, RSI divergence, squeezes). */

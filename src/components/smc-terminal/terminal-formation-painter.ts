@@ -1,4 +1,4 @@
-import type { PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
+import type { LabelHit, PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
 import type { SimulationState } from "./terminal-simulation";
 import { drawRoundRect, fmtP, rgba, tickDecimals } from "./terminal-formatters";
 import { detectFormations, type Formation, type FormationEvent } from "./terminal-formations";
@@ -9,6 +9,7 @@ interface PaintContext {
   layout: PlotLayout;
   viewport: ViewportState;
   bw: number;
+  labels?: LabelHit[];
 }
 
 const FONT = '700 9px "IBM Plex Mono", monospace';
@@ -55,7 +56,7 @@ function drawBoundary(ctx: PaintContext, f: Formation, col: string, isLive: bool
   }
 }
 
-function drawTag(ctx: PaintContext, x: number, y: number, text: string, col: string, font = FONT): void {
+function drawTag(ctx: PaintContext, x: number, y: number, text: string, col: string, font = FONT): { x: number; y: number; w: number; h: number } {
   const { c } = ctx;
   c.font = font;
   const w = c.measureText(text).width + 10;
@@ -68,6 +69,7 @@ function drawTag(ctx: PaintContext, x: number, y: number, text: string, col: str
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillText(text, x, y + 0.5);
+  return { x: x - w / 2, y: y - 7, w, h: 14 };
 }
 
 function drawEvents(ctx: PaintContext, f: Formation, theme: ThemeColors, decimals: number): void {
@@ -91,13 +93,28 @@ function drawEvents(ctx: PaintContext, f: Formation, theme: ThemeColors, decimal
   drawTag(ctx, x1, y, `TARGET ${fmtP(f.target, decimals)}`, brk.dir === 1 ? theme.bid : theme.ask, SMALL_FONT);
 }
 
+function describeFormation(f: Formation, decimals: number): Pick<LabelHit, "title" | "lines" | "signal"> {
+  const brk = f.events.find((e) => e.kind === "BREAKOUT" || e.kind === "BREAKDOWN");
+  const usual = f.dir === "neutral" ? "breaks either way" : f.dir === "bull" ? "usually breaks up" : "usually breaks down";
+  return {
+    title: `${f.kind} · ${STATUS_LABEL[f.status]}`,
+    lines: [
+      `${f.lastPivotIdx - f.startIdx} bars wide, ${usual}`,
+      ...(f.events.length ? [`Events: ${f.events.map((e) => e.kind.toLowerCase()).join(", ")}`] : ["No break yet"]),
+      ...(f.target !== undefined && f.status !== "failed" ? [`Measured-move target ${fmtP(f.target, decimals)}`] : []),
+    ],
+    signal: brk ? { kind: `${f.kind} BREAK`, dir: brk.dir } : undefined,
+  };
+}
+
 function drawFormation(ctx: PaintContext, f: Formation, theme: ThemeColors, decimals: number): void {
   const col = colourOf(f, theme);
   const isLive = f.status === "forming" || f.status === "confirmed";
   drawBoundary(ctx, f, col, isLive);
   const arrow = f.dir === "bull" ? "▲" : f.dir === "bear" ? "▼" : "◆";
   const top = Math.max(lineAt(f.upper, f.startIdx), lineAt(f.upper, f.lastPivotIdx));
-  drawTag(ctx, (xOf(f.startIdx, ctx) + xOf(f.lastPivotIdx, ctx)) / 2, yOf(top, ctx) - 14, `${arrow} ${f.kind} · ${STATUS_LABEL[f.status]}`, col);
+  const rect = drawTag(ctx, (xOf(f.startIdx, ctx) + xOf(f.lastPivotIdx, ctx)) / 2, yOf(top, ctx) - 14, `${arrow} ${f.kind} · ${STATUS_LABEL[f.status]}`, col);
+  ctx.labels?.push({ ...rect, ...describeFormation(f, decimals), color: col });
   drawEvents(ctx, f, theme, decimals);
 }
 

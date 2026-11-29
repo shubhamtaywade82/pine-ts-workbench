@@ -151,6 +151,19 @@ export interface ViewportState {
   tMaxP: number;
 }
 
+/** A drawn chart label the pointer can hover for its details. */
+export interface LabelHit {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  title: string;
+  lines: string[];
+  color: string;
+  /** The journal trigger this label corresponds to, when it has a side to score. */
+  signal?: { kind: string; dir: 1 | -1 };
+}
+
 export interface RayHit {
   price: number;
   y: number;
