@@ -1,5 +1,6 @@
 import { NORMAL, type MarketEvent, type PlotLayout, type TerminalParams, type ThemeColors, type ViewportState } from "./terminal-types";
 import { type SimulationState, binTicks, clamp, lerp } from "./terminal-simulation";
+import { drawTradePlan } from "./terminal-plan-painter";
 import { drawRoundRect, fmtP, fmtS, fmtT, rgba, tickDecimals } from "./terminal-formatters";
 
 interface FormingBar {
@@ -341,6 +342,7 @@ export function drawOverlay(
   }
 
   const bigs = state.bigsSnap[floor] || [];
+  if (state.plan) drawTradePlan(c, state.plan, layout, viewport, theme, tickDecimals(state.tick));
   drawPriceChips(c, fv.cur, bigs, layout, viewport, params.density, theme, axisW, state.tick);
   if (hover && !isDragging) drawCrosshair(c, hover, layout, viewport, bw, state.bars, axisW, state.tick);
 }

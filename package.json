@@ -28,6 +28,7 @@
     "@nemesis-oss/dhanhq-sdk": "^1.3.0",
     "@nemesis-oss/ollama-sdk": "file:./ollama-sdk",
     "@nemesis-oss/pine-ts": "file:./pine-ts",
+    "@nemesis-oss/tg-format": "file:../../libraries/telegram-format",
     "@prisma/client": "^6.11.1",
     "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-alert-dialog": "^1.1.14",

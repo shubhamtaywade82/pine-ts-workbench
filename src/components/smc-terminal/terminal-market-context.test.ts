@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { Bar } from "./terminal-types";
 import { bookBalance, computeMarketContext } from "./terminal-market-context";
+import { alignmentOf } from "./terminal-context-badge";
+import type { MtfRow } from "./use-multi-timeframe-bias";
 
 const bar = (i: number, close: number, buyR: number): Bar => ({
   t: i * 60_000, o: close - 0.1, h: close + 0.3, l: close - 0.3, c: close, v: 1000, buyR, path: [close - 0.1, close],
@@ -41,5 +43,13 @@ describe("market context", () => {
   it("sums resting size within the price window only", () => {
     const book = new Map<number, number>([[9990, 5], [10010, 7], [5000, 99]]);
     expect(bookBalance(book, 0.01, 100)).toEqual({ bids: 5, asks: 7 });
+  });
+
+  it("reports alignment only when most timeframes agree", () => {
+    const row = (interval: MtfRow["interval"], bias: MtfRow["bias"]): MtfRow => ({ interval, bias, agree: 3, total: 4 });
+    const aligned = alignmentOf([row("1m", "BULLISH"), row("5m", "BULLISH"), row("15m", "BULLISH"), row("1h", "BULLISH"), row("4h", "RANGE")]);
+    expect(aligned.label).toBe("ALIGNED ▲ 4/5");
+    const split = alignmentOf([row("1m", "BULLISH"), row("5m", "BEARISH"), row("15m", "BULLISH"), row("1h", "BEARISH"), row("4h", "RANGE")]);
+    expect(split.label).toContain("MIXED");
   });
 });

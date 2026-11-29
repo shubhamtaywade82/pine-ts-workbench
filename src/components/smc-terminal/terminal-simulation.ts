@@ -1,3 +1,4 @@
+import type { TradePlan } from "./terminal-trade-plan";
 import type { LevelFlow } from "@/lib/level-activity";
 import {
   BASE_BIN, MAX_BARS, NORMAL, SEEDS, SESSION_BARS, START_PLAY, TF_MS,
@@ -32,6 +33,8 @@ export interface SimulationState {
   playhead: number;
   startTime: number;
   tick: number;
+  /** The trade being planned in the PLAN tab; drawn on the chart while set. */
+  plan?: TradePlan;
   /** Live mode only: false until the first book sync, whose walls are "inherited" because their real age is unknown. */
   isBookPrimed?: boolean;
   /** Live mode only: eased on-screen price of the forming candle. */

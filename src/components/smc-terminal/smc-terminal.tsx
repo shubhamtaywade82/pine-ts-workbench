@@ -16,10 +16,12 @@ import { drawScene, haveInputsChanged, sceneInputs } from "./terminal-scene-pain
 import { drawOverlay, type FlashEvent } from "./terminal-overlay-painter";
 import { TerminalHeader } from "./terminal-header";
 import { bookBalance, computeMarketContext } from "./terminal-market-context";
+import { useMultiTimeframeBias } from "./use-multi-timeframe-bias";
+import { useAutoInsights } from "./use-auto-insights";
 import { TerminalSidebar } from "./terminal-sidebar";
 import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
-import { useBinanceLive } from "./use-binance-live";
+import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
 import type { LevelFlow } from "@/lib/level-activity";
@@ -59,7 +61,9 @@ export function SmcTerminal(): React.JSX.Element {
     const { bids, asks } = bookBalance(ui.sim.book, ui.sim.tick, ui.curPrice);
     return bids + asks > 0 ? Math.round(((bids - asks) / (bids + asks)) * 10) / 10 : undefined;
   })();
+  const mtfRows = useMultiTimeframeBias(symbol, isLiveFeed);
   const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
+  const insights = useAutoInsights({ symbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
   const [isRestored, setIsRestored] = useState(false);
   const simRef = useRef<SimulationState>(buildSession(0, 5));
   const sceneRef = useRef<HTMLCanvasElement>(null);
@@ -393,10 +397,11 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} symbol={symbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insights} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}
+          onPlanChange={(plan) => { simRef.current.plan = plan; }}
         />
       </main>
 

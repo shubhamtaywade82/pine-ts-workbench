@@ -2,6 +2,7 @@ import type { Bar } from "./terminal-types";
 import { analyzeStructure, findSweeps } from "./terminal-smc";
 import { DISPLAY_OPTIONS } from "./terminal-smc-valid";
 import { analyzeFlow, detectDivergences, type FlowDir } from "./terminal-flow";
+import { computeMarketContext } from "./terminal-market-context";
 
 export const HORIZONS = [3, 6, 12, 24] as const;
 // Binance spot taker fee is 0.1% per side; ignoring it flatters every short-horizon signal.
@@ -12,6 +13,10 @@ const BPS = 10_000;
 const WILSON_Z = 1.96;
 // Rolling baselines inside the detectors need this many bars before they can fire.
 const WARMUP_BARS = 20;
+// The bias badge is re-read on a rolling window of recent bars, every few bars: a full re-analysis per bar would be quadratic.
+const BIAS_WINDOW_BARS = 300;
+const BIAS_STEP_BARS = 3;
+const BIAS_MIN_BARS = 40;
 
 export interface SignalSample {
   name: string;
@@ -37,8 +42,19 @@ export interface SignalStat {
 
 const toDir = (dir: FlowDir): 1 | -1 => (dir === "bull" ? 1 : -1);
 
+/** The header's BULLISH / BEARISH read at past bars, using only the bars up to each one. The book is not recorded, so it is left out. */
+function biasSignals(bars: Bar[], count: number): SignalSample[] {
+  const samples: SignalSample[] = [];
+  for (let end = BIAS_MIN_BARS; end <= count; end += BIAS_STEP_BARS) {
+    const window = bars.slice(Math.max(0, end - BIAS_WINDOW_BARS), end);
+    const bias = computeMarketContext(window, window.length)?.bias;
+    if (bias === "BULLISH" || bias === "BEARISH") samples.push({ name: "BIAS", dir: bias === "BULLISH" ? 1 : -1, idx: end - 1 });
+  }
+  return samples;
+}
+
 /** Every directional signal the terminal draws, un-capped, stamped with the bar it became known on. */
-export function collectSignals(bars: Bar[], count: number): SignalSample[] {
+export function collectSignals(bars: Bar[], count: number, includeBias: boolean = true): SignalSample[] {
   const confirmed = bars.slice(0, count);
   const { swingLen } = DISPLAY_OPTIONS;
   const structure = analyzeStructure(confirmed, DISPLAY_OPTIONS);
@@ -53,10 +69,11 @@ export function collectSignals(bars: Bar[], count: number): SignalSample[] {
   for (const sweep of findSweeps(confirmed, structure.swings, swingLen, Infinity)) {
     samples.push({ name: "SWEEP", dir: toDir(sweep.dir), idx: sweep.idx });
   }
+  if (includeBias) samples.push(...biasSignals(bars, count));
   return samples.filter((s) => s.idx < count);
 }
 
-const netBps = (bars: Bar[], idx: number, horizon: number, dir: 1 | -1, costBps: number): number =>
+export const netBps = (bars: Bar[], idx: number, horizon: number, dir: 1 | -1, costBps: number): number =>
   (dir * (bars[idx + horizon].c - bars[idx].c) / bars[idx].c) * BPS - costBps;
 
 const mean = (values: number[]): number => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
@@ -87,7 +104,7 @@ export function summariseReturns(name: string, dir: 1 | -1, returns: number[], b
   };
 }
 
-function baselineReturns(bars: Bar[], count: number, horizon: number, dir: 1 | -1, costBps: number): number[] {
+export function baselineReturns(bars: Bar[], count: number, horizon: number, dir: 1 | -1, costBps: number): number[] {
   const returns: number[] = [];
   for (let i = WARMUP_BARS; i + horizon < count; i++) returns.push(netBps(bars, i, horizon, dir, costBps));
   return returns;

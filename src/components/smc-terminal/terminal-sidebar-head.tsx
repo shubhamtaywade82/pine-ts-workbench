@@ -2,7 +2,8 @@ import React from "react";
 import styles from "./smc-terminal.module.css";
 import type { SimulationState } from "./terminal-simulation";
 import { bookBalance, type MarketContext } from "./terminal-market-context";
-import { ContextStrip } from "./terminal-context-badge";
+import { ContextStrip, MtfStrip } from "./terminal-context-badge";
+import type { MtfRow } from "./use-multi-timeframe-bias";
 import { fmtP as fmtPrice, fmtS, tickDecimals } from "./terminal-formatters";
 
 interface SidebarHeadProps {
@@ -12,11 +13,13 @@ interface SidebarHeadProps {
   isHalted: boolean;
   isOpen: boolean;
   context?: MarketContext;
+  mtf: MtfRow[];
+  activeInterval?: string;
   onClose: () => void;
 }
 
 export function TerminalSidebarHead({
-  state, curPrice, mid, isHalted, isOpen, context, onClose,
+  state, curPrice, mid, isHalted, isOpen, context, mtf, activeInterval, onClose,
 }: SidebarHeadProps): React.JSX.Element {
   const fmtP = (p: number): string => fmtPrice(p, tickDecimals(state.tick));
   const isLive = state.playhead >= state.bars.length - 1.01;
@@ -41,6 +44,7 @@ export function TerminalSidebarHead({
         <span className={styles.spotSpread}>spread {fmtP(state.tick)} · bid {fmtP(bestBid)} / ask {fmtP(bestBid + state.tick)}</span>
       </div>
       <ContextStrip context={context} />
+      <MtfStrip rows={mtf} activeInterval={activeInterval} />
       <div className={styles.totalsBar}>
         <i className={styles.bidBar} style={{ width: `${(bidsTotal / totalBook) * 100}%` }} />
         <i className={styles.askBar} style={{ width: `${(asksTotal / totalBook) * 100}%` }} />
