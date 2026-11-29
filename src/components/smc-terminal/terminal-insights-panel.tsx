@@ -7,6 +7,7 @@ import type { Bar } from "./terminal-types";
 import type { UsageSettings } from "./terminal-ai-usage";
 import { fmtT } from "./terminal-formatters";
 import { TerminalTelegramBox } from "./terminal-telegram-box";
+import { TerminalWatchBox } from "./terminal-watch-box";
 
 const STANDING_LABEL: Record<Standing, string> = { learning: "LEARNING", proven: "EDGE?", unproven: "UNPROVEN", quiet: "MUTED" };
 const STANDING_CLASS: Record<Standing, string> = { learning: styles.verdictFew, proven: styles.verdictEdge, unproven: styles.verdictNone, quiet: styles.verdictFew };
@@ -114,6 +115,7 @@ export function TerminalInsightsPanel({ insights, scope }: { insights: AutoInsig
       <div className={styles.sigIntro}>LATEST ALERTS</div>
       {mine.length === 0 && <div className={styles.sigIntro}>Nothing yet.</div>}
       {[...mine].reverse().slice(0, 12).map((e) => <FeedItem key={e.id} event={e} />)}
+      <TerminalWatchBox watch={insights.watch} />
       <TerminalTelegramBox />
       <UsageBox />
     </>

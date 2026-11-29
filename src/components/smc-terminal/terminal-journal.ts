@@ -53,10 +53,16 @@ export function addEvents(journal: JournalEvent[], added: JournalEvent[]): Journ
   return [...journal, ...added.filter((e) => !seen.has(e.id))].slice(-MAX_EVENTS);
 }
 
-/** Fills in every outcome whose horizon has fully closed. Returns a new array only for events that changed. */
-export function resolveOutcomes(journal: JournalEvent[], bars: Bar[], count: number, costBps: number = ROUND_TRIP_COST_BPS): JournalEvent[] {
+/**
+ * Fills in every outcome whose horizon has fully closed, for the events of `scope` only: a 15m event and a 5m bar can share
+ * a timestamp, and so can two symbols, so matching on time alone would resolve an event against the wrong series.
+ */
+export function resolveOutcomes(
+  journal: JournalEvent[], bars: Bar[], count: number, scope: { symbol: string; tf: number }, costBps: number = ROUND_TRIP_COST_BPS,
+): JournalEvent[] {
   const indexByTime = new Map(bars.slice(0, count).map((b, i) => [b.t, i]));
   return journal.map((event) => {
+    if (event.symbol !== scope.symbol || event.tf !== scope.tf) return event;
     const idx = indexByTime.get(event.t);
     if (idx === undefined) return event;
     let outcomes = event.outcomes;
@@ -82,4 +88,32 @@ export function trackRecord(journal: JournalEvent[], kind: string, dir: 1 | -1, 
     .map((e) => e.outcomes[horizon] as number);
   const stat = summariseReturns(kind, dir, returns, baselineReturns(bars, count, horizon, dir, ROUND_TRIP_COST_BPS));
   return { stat, standing: standingOf(stat) };
+}
+
+export interface FeedTrigger extends DetectedTrigger {
+  /** Bars before the newest closed bar; above 1 means it was found while catching up. */
+  barsAgo: number;
+}
+
+const ATR_BARS = 14;
+export const averageRange = (bars: Bar[]): number => {
+  const recent = bars.slice(-ATR_BARS);
+  return recent.length ? recent.reduce((sum, b) => sum + (b.h - b.l), 0) / recent.length : 0;
+};
+
+/**
+ * Takes a watched timeframe's new triggers into the journal and resolves its outcomes. `alertable` is the subset worth
+ * telling the user about: fresh (a trigger found while catching up on an old bar is history, not news) and not muted.
+ */
+export function journalFeed(
+  journal: JournalEvent[], feed: { tf: number; closed: Bar[]; triggers: FeedTrigger[] }, symbol: string,
+): { next: JournalEvent[]; alertable: JournalEvent[] } {
+  const scope = { symbol, tf: feed.tf };
+  const atr = averageRange(feed.closed);
+  const fresh = feed.triggers.map((t) => ({ event: { kind: t.kind, dir: t.dir, t: t.t, price: t.price, id: eventId(symbol, feed.tf, t), ...scope, atr, outcomes: {} } as JournalEvent, barsAgo: t.barsAgo }));
+  const next = resolveOutcomes(addEvents(journal, fresh.map((f) => f.event)), feed.closed, feed.closed.length, scope);
+  const alertable = fresh
+    .filter((f) => f.barsAgo <= 1 && trackRecord(next, f.event.kind, f.event.dir, scope, feed.closed, feed.closed.length).standing !== "quiet")
+    .map((f) => f.event);
+  return { next, alertable };
 }

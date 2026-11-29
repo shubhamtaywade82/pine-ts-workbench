@@ -519,3 +519,5 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .insightItem { border-bottom: 1px solid var(--line); font-size: 10px; }
 .insightItem summary { display: grid; grid-template-columns: .7fr 1.4fr 1fr 1fr; gap: 6px; padding: 5px 4px; cursor: pointer; list-style: none; }
 .insightItem[open] summary { background: var(--surface2); }
+
+.watchRow { display: grid; grid-template-columns: .6fr 1.6fr 1fr; gap: 6px; padding: 4px; font-size: 10px; border-bottom: 1px solid var(--line); }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { Bar } from "./terminal-types";
 import { detectTriggers, EMPTY_TRIGGER_STATE } from "./terminal-triggers";
 import {
-  JOURNAL_KEY, addEvents, eventId, loadJournal, resolveOutcomes, saveJournal, standingOf, trackRecord, type JournalEvent,
+  JOURNAL_KEY, addEvents, journalFeed, eventId, loadJournal, resolveOutcomes, saveJournal, standingOf, trackRecord, type JournalEvent,
 } from "./terminal-journal";
 import { summariseReturns } from "./terminal-signal-stats";
 
@@ -12,6 +12,8 @@ const rising = (n: number): Bar[] => Array.from({ length: n }, (_, i) => bar(i, 
 function event(i: number, dir: 1 | -1 = 1, kind = "BOS"): JournalEvent {
   return { id: eventId("SOLUSDT", 5, { kind: kind as never, dir, t: i * 300_000, price: 100 + i }), symbol: "SOLUSDT", tf: 5, kind: kind as never, dir, t: i * 300_000, price: 100 + i, atr: 1, outcomes: {} };
 }
+
+const SCOPE = { symbol: "SOLUSDT", tf: 5 };
 
 const memory = () => {
   const store = new Map<string, string>();
@@ -44,17 +46,17 @@ describe("trigger detection", () => {
 describe("journal", () => {
   it("resolves an outcome only once its horizon has closed, and never twice", () => {
     const bars = rising(40);
-    const early = resolveOutcomes([event(10)], bars, 14);
+    const early = resolveOutcomes([event(10)], bars, 14, SCOPE);
     expect(early[0].outcomes[6]).toBeUndefined();
-    const later = resolveOutcomes(early, bars, 20);
+    const later = resolveOutcomes(early, bars, 20, SCOPE);
     expect(later[0].outcomes[6]).toBeGreaterThan(0);
     expect(later[0].outcomes[12]).toBeUndefined();
-    expect(resolveOutcomes(later, bars, 30)[0].outcomes[6]).toBe(later[0].outcomes[6]);
+    expect(resolveOutcomes(later, bars, 30, SCOPE)[0].outcomes[6]).toBe(later[0].outcomes[6]);
   });
 
   it("signs the outcome by direction", () => {
     const bars = rising(40);
-    const [long, short] = resolveOutcomes([event(10, 1), event(10, -1, "SWEEP")], bars, 30);
+    const [long, short] = resolveOutcomes([event(10, 1), event(10, -1, "SWEEP")], bars, 30, SCOPE);
     expect(long.outcomes[6]!).toBeGreaterThan(0);
     expect(short.outcomes[6]!).toBeLessThan(0);
   });
@@ -75,8 +77,43 @@ describe("journal", () => {
 
   it("counts only the matching trigger, side, symbol and timeframe", () => {
     const bars = rising(60);
-    const resolved = resolveOutcomes([event(10), event(20), event(25, -1), { ...event(30), symbol: "BTCUSDT" }], bars, 60);
+    const resolved = resolveOutcomes([event(10), event(20), event(25, -1), { ...event(30), symbol: "BTCUSDT" }], bars, 60, SCOPE);
     const record = trackRecord(resolved, "BOS", 1, { symbol: "SOLUSDT", tf: 5 }, bars, 60);
     expect(record.stat.n).toBe(2);
+  });
+
+  it("never resolves another symbol's or timeframe's event against these bars", () => {
+    const bars = rising(40);
+    const other = { ...event(10), symbol: "BTCUSDT" };
+    const otherTf = { ...event(10), tf: 15, id: "x" };
+    const [a, b, mine] = resolveOutcomes([other, otherTf, event(10)], bars, 30, SCOPE);
+    expect(a.outcomes[6]).toBeUndefined();
+    expect(b.outcomes[6]).toBeUndefined();
+    expect(mine.outcomes[6]).toBeDefined();
+  });
+
+  it("journals every watched trigger but only alerts on fresh ones", () => {
+    const bars = rising(60);
+    const feed = { tf: 5, closed: bars, triggers: [{ kind: "BOS" as const, dir: 1 as const, t: 40 * 300_000, price: 140, barsAgo: 0 }, { kind: "SWEEP" as const, dir: -1 as const, t: 20 * 300_000, price: 120, barsAgo: 3 }] };
+    const { next, alertable } = journalFeed([], feed, "SOLUSDT");
+    expect(next).toHaveLength(2);
+    expect(alertable.map((e) => e.kind)).toEqual(["BOS"]);
+    expect(next.find((e) => e.kind === "SWEEP")?.outcomes[6]).toBeDefined();
+  });
+
+  it("does not alert on a trigger whose record says it is muted", () => {
+    const bars = rising(120);
+    const losers = Array.from({ length: 40 }, (_, i) => ({ ...event(10 + i), outcomes: { 6: i % 4 === 0 ? 10 : -30 } }));
+    const feed = { tf: 5, closed: bars, triggers: [{ kind: "BOS" as const, dir: 1 as const, t: 100 * 300_000, price: 200, barsAgo: 0 }] };
+    const { next, alertable } = journalFeed(losers, feed, "SOLUSDT");
+    expect(next.some((e) => e.t === 100 * 300_000)).toBe(true);
+    expect(alertable).toEqual([]);
+  });
+
+  it("keeps the same journal objects when nothing changed", () => {
+    const bars = rising(60);
+    const first = journalFeed([], { tf: 5, closed: bars, triggers: [] }, "SOLUSDT");
+    expect(first.next).toEqual([]);
+    expect(first.alertable).toEqual([]);
   });
 });

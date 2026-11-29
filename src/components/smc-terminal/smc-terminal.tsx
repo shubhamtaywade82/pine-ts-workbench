@@ -16,12 +16,14 @@ import { drawScene, haveInputsChanged, sceneInputs } from "./terminal-scene-pain
 import { drawOverlay, type FlashEvent } from "./terminal-overlay-painter";
 import { TerminalHeader } from "./terminal-header";
 import { bookBalance, computeMarketContext } from "./terminal-market-context";
-import { useMultiTimeframeBias } from "./use-multi-timeframe-bias";
+import { useTimeframeWatcher } from "./use-timeframe-watcher";
+import { DEFAULT_WATCH_SETTINGS, loadWatchSettings, saveWatchSettings, type WatchSettings } from "./terminal-watcher";
 import { useAutoInsights } from "./use-auto-insights";
 import { TerminalSidebar } from "./terminal-sidebar";
 import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
 import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
+import type { WatchFeed } from "./use-timeframe-watcher";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
 import type { LevelFlow } from "@/lib/level-activity";
@@ -61,9 +63,20 @@ export function SmcTerminal(): React.JSX.Element {
     const { bids, asks } = bookBalance(ui.sim.book, ui.sim.tick, ui.curPrice);
     return bids + asks > 0 ? Math.round(((bids - asks) / (bids + asks)) * 10) / 10 : undefined;
   })();
-  const mtfRows = useMultiTimeframeBias(symbol, isLiveFeed);
+  const ingestRef = useRef<(feed: WatchFeed, tick: number) => void>(() => undefined);
+  const [watchSettings, setWatchSettings] = useState<WatchSettings>(DEFAULT_WATCH_SETTINGS);
+  useEffect(() => setWatchSettings(loadWatchSettings(window.localStorage)), []);
+  const watcher = useTimeframeWatcher({
+    symbol, activeInterval: TF_TO_INTERVAL[ui.tf], settings: watchSettings, onFeed: (feed) => ingestRef.current(feed, ui.sim.tick),
+  });
+  const mtfRows = watcher.rows;
   const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
   const insights = useAutoInsights({ symbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
+  ingestRef.current = insights.ingest;
+  const updateWatch = useCallback((patch: Partial<WatchSettings>) => {
+    setWatchSettings((current) => { const next = { ...current, ...patch }; saveWatchSettings(window.localStorage, next); return next; });
+  }, []);
+  const insightsView = { ...insights, watch: { settings: watchSettings, update: updateWatch, status: watcher.status } };
   const [isRestored, setIsRestored] = useState(false);
   const simRef = useRef<SimulationState>(buildSession(0, 5));
   const sceneRef = useRef<HTMLCanvasElement>(null);
@@ -397,7 +410,7 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insights} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}

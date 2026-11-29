@@ -17,10 +17,11 @@ export interface TriggerState {
   lastBarTime?: number;
   lastBias?: Bias;
   lastAlignment?: "up" | "down" | "none";
-  lastFiredBar: Partial<Record<string, number>>;
+  /** Open time of the bar each trigger last fired on. Time, not an index, so it holds when a window of bars slides. */
+  lastFiredT: Partial<Record<string, number>>;
 }
 
-export const EMPTY_TRIGGER_STATE: TriggerState = { lastFiredBar: {} };
+export const EMPTY_TRIGGER_STATE: TriggerState = { lastFiredT: {} };
 
 // The same trigger repeating within a few bars is one episode, not new news.
 const COOLDOWN_BARS = 6;
@@ -48,13 +49,14 @@ export function detectTriggers(previous: TriggerState, { bars, count, bias, alig
   if (alignment !== "none" && previous.lastAlignment !== undefined && previous.lastAlignment !== alignment) {
     found.push({ kind: "HTF ALIGN", dir: alignment === "up" ? 1 : -1 });
   }
-  const lastFiredBar = { ...previous.lastFiredBar };
+  const lastFiredT = { ...previous.lastFiredT };
+  const barMs = count >= 2 ? last.t - bars[count - 2].t : 0;
   const triggers: DetectedTrigger[] = [];
   for (const f of found) {
     const key = `${f.kind}|${f.dir}`;
-    if (lastFiredBar[key] !== undefined && count - lastFiredBar[key]! < COOLDOWN_BARS) continue;
-    lastFiredBar[key] = count;
+    if (lastFiredT[key] !== undefined && last.t - lastFiredT[key]! < COOLDOWN_BARS * barMs) continue;
+    lastFiredT[key] = last.t;
     triggers.push({ ...f, t: last.t, price: last.c });
   }
-  return { triggers, state: { lastBarTime: last.t, lastBias: bias ?? previous.lastBias, lastAlignment: alignment, lastFiredBar } };
+  return { triggers, state: { lastBarTime: last.t, lastBias: bias ?? previous.lastBias, lastAlignment: alignment, lastFiredT } };
 }

@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SimulationState } from "./terminal-simulation";
 import type { MarketContext } from "./terminal-market-context";
+import type { Bar } from "./terminal-types";
+import type { WatchControls, WatchFeed } from "./use-timeframe-watcher";
+import { INTERVAL_MS } from "@/lib/public-binance-feed";
+import { stateFromBars } from "./terminal-watcher";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { alignmentOf } from "./terminal-context-badge";
 import { computeKeyLevels } from "./terminal-key-levels";
 import { detectTriggers, EMPTY_TRIGGER_STATE, type TriggerState } from "./terminal-triggers";
-import { addEvents, eventId, loadJournal, resolveOutcomes, saveJournal, trackRecord, type JournalEvent, type TrackRecord } from "./terminal-journal";
+import { addEvents, eventId, journalFeed, loadJournal, resolveOutcomes, saveJournal, trackRecord, type JournalEvent, type TrackRecord } from "./terminal-journal";
 import { buildAiSnapshot } from "./terminal-ai-snapshot";
 import { DEFAULT_EXPLAIN_MODEL, readExplainStream } from "@/lib/ai-explain";
 import { canAutoRun, loadUsage, loadUsageSettings, summariseUsage } from "./terminal-ai-usage";
@@ -18,6 +22,7 @@ const MIN_BARS = 60;
 // A local model on a laptop is slow and shared with everything else: cap how often alerts may start one.
 const MAX_EXPLAINS_PER_HOUR = 8;
 const HOUR_MS = 3_600_000;
+const WATCH_INTERVAL_OF: Record<number, "1m" | "5m" | "15m" | "1h" | "4h"> = { 1: "1m", 5: "5m", 15: "15m", 60: "1h", 240: "4h" };
 // How long an alert waits for the model before going out without its read.
 const READ_WAIT_MS = 25_000;
 
@@ -38,6 +43,18 @@ export interface AutoInsights {
   setAuto: (on: boolean) => void;
   markRead: () => void;
   clearJournal: () => void;
+  /** Takes a watched timeframe's newly closed bars: journals its triggers, resolves its outcomes and alerts. */
+  ingest: (feed: WatchFeed, tick: number) => void;
+  /** Set by the page, which owns the watcher: its settings and per-timeframe polling status. */
+  watch?: WatchControls;
+}
+
+/** Where an alert's numbers come from: the open chart, or a watched timeframe built from closed bars. */
+interface AlertSource {
+  tf: number;
+  bars: Bar[];
+  count: number;
+  state: SimulationState;
 }
 
 /** One sentence the explainer can quote: what fired and how that trigger has really done so far. */
@@ -64,11 +81,11 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
   const [isAutoOn, setIsAutoOn] = useState(true);
   const journalRef = useRef<JournalEvent[]>([]);
   const triggerStateRef = useRef<TriggerState>(EMPTY_TRIGGER_STATE);
-  const latest = useRef({ context, mtf, isAutoOn });
+  const latest = useRef({ symbol, context, mtf, isAutoOn });
   const runsRef = useRef<number[]>([]);
   const isBusyRef = useRef(false);
   const abortRef = useRef(new AbortController());
-  latest.current = { context, mtf, isAutoOn };
+  latest.current = { symbol, context, mtf, isAutoOn };
 
   const commit = useCallback((next: JournalEvent[]) => {
     journalRef.current = next;
@@ -101,28 +118,28 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
     triggerStateRef.current = detection.state;
     const atr = computeKeyLevels(state, closedBars, price).atr;
     const fresh: JournalEvent[] = detection.triggers.map((t) => ({ ...t, id: eventId(symbol, tf, t), symbol, tf, atr, outcomes: {} }));
-    const next = resolveOutcomes(addEvents(journalRef.current, fresh), bars, closedBars);
+    const next = resolveOutcomes(addEvents(journalRef.current, fresh), bars, closedBars, { symbol, tf });
     if (fresh.length > 0 || next.some((e, i) => e !== journalRef.current[i])) commit(next);
     const worth = fresh.filter((e) => trackRecord(next, e.kind, e.dir, { symbol, tf }, bars, closedBars).standing !== "quiet");
     if (worth.length > 0) setUnread((n) => n + worth.length);
-    if (worth.length > 0) void alertFor(worth[worth.length - 1], worth.slice(0, -1), next);
+    if (worth.length > 0) void alertFor(worth[worth.length - 1], worth.slice(0, -1), next, { tf, bars, count: closedBars, state });
   }, [closedBars, state.bars, isLive, symbol, tf]);
 
   /** Gets the newest trigger a written read (if auto reads are on), then hands it to Telegram, which applies the user's own rules. */
-  async function alertFor(event: JournalEvent, others: JournalEvent[], journalNow: JournalEvent[]): Promise<void> {
-    const reading = latest.current.isAutoOn ? explainNewest(event) : Promise.resolve(undefined);
+  async function alertFor(event: JournalEvent, others: JournalEvent[], journalNow: JournalEvent[], source: AlertSource): Promise<void> {
+    const reading = latest.current.isAutoOn ? explainNewest(event, source, journalNow) : Promise.resolve(undefined);
     const read = await Promise.race([reading, new Promise<undefined>((resolve) => setTimeout(resolve, READ_WAIT_MS))]);
-    const record = trackRecord(journalNow, event.kind, event.dir, { symbol, tf }, state.bars, closedBars);
+    const record = trackRecord(journalNow, event.kind, event.dir, { symbol: latest.current.symbol, tf: source.tf }, source.bars, source.count);
     const { context: ctx, mtf: rows } = latest.current;
     await dispatchTelegramAlert({
-      kind: event.kind, dir: event.dir, symbol, timeframe: fmtTf(tf), price: fmtP(event.price, tickDecimals(state.tick)),
+      kind: event.kind, dir: event.dir, symbol: latest.current.symbol, timeframe: fmtTf(source.tf), price: fmtP(event.price, tickDecimals(source.state.tick)),
       bias: ctx ? `${ctx.bias} ${ctx.agree}/${ctx.total}` : undefined,
       timeframes: rows.map((r) => `${r.interval} ${r.bias?.toLowerCase() ?? "?"}`).join(" · ") || "not loaded",
       record: recordLine(record), alsoFired: others.map((o) => `${o.kind} ${o.dir === 1 ? "long" : "short"}`), read,
     }, record.standing, defaultDispatchDeps());
   }
 
-  async function explainNewest(event: JournalEvent): Promise<string | undefined> {
+  async function explainNewest(event: JournalEvent, source: AlertSource, journalNow: JournalEvent[]): Promise<string | undefined> {
     const now = Date.now();
     runsRef.current = runsRef.current.filter((t) => now - t < HOUR_MS);
     if (isBusyRef.current || runsRef.current.length >= MAX_EXPLAINS_PER_HOUR || document.visibilityState !== "visible") return undefined;
@@ -133,8 +150,8 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
     isBusyRef.current = true;
     runsRef.current.push(now);
     try {
-      const record = trackRecord(journalRef.current, event.kind, event.dir, { symbol, tf }, state.bars, closedBars);
-      const snapshot = buildAiSnapshot({ symbol, state, price: event.price, context: latest.current.context, mtf: latest.current.mtf, trigger: describeRecord(event.kind, event.dir, record) });
+      const record = trackRecord(journalNow, event.kind, event.dir, { symbol: latest.current.symbol, tf: source.tf }, source.bars, source.count);
+      const snapshot = buildAiSnapshot({ symbol: latest.current.symbol, state: source.state, price: event.price, context: latest.current.context, mtf: latest.current.mtf, trigger: describeRecord(event.kind, event.dir, record) });
       const text = await requestExplanation(snapshot, model, abortRef.current.signal);
       if (text) commit(journalRef.current.map((e) => (e.id === event.id ? { ...e, explanation: text } : e)));
       return text;
@@ -146,11 +163,22 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
     }
   }
 
+  const ingest = useCallback((feed: WatchFeed, tick: number): void => {
+    const { next, alertable } = journalFeed(journalRef.current, feed, latest.current.symbol);
+    if (next.length !== journalRef.current.length || next.some((e, i) => e !== journalRef.current[i])) commit(next);
+    if (alertable.length === 0) return;
+    setUnread((n) => n + alertable.length);
+    const interval = WATCH_INTERVAL_OF[feed.tf];
+    void alertFor(alertable[alertable.length - 1], alertable.slice(0, -1), next, {
+      tf: feed.tf, bars: feed.closed, count: feed.closed.length, state: stateFromBars(feed.closed, tick, feed.tf, interval ? INTERVAL_MS[interval] : feed.tf * 60_000),
+    });
+  }, [commit]);
+
   const setAuto = useCallback((on: boolean) => {
     setIsAutoOn(on);
     try { window.localStorage.setItem(AUTO_KEY, on ? "on" : "off"); } catch { /* preference simply will not persist */ }
   }, []);
 
-  return { journal, unread, isAutoOn, setAuto, markRead: () => setUnread(0), clearJournal: () => { commit([]); setUnread(0); } };
+  return { journal, unread, isAutoOn, setAuto, markRead: () => setUnread(0), clearJournal: () => { commit([]); setUnread(0); }, ingest };
 }
 
