@@ -345,7 +345,7 @@ export function drawOverlay(
   }
 
   const bigs = state.bigsSnap[floor] || [];
-  if (state.mark !== undefined) drawMarkLine(c, state.mark, layout, viewport);
+  if (state.mark !== undefined) drawMarkLine(c, state.mark, layout, viewport, tickDecimals(state.tick));
   if (state.plan) drawTradePlan(c, state.plan, layout, viewport, theme, tickDecimals(state.tick));
   drawPriceChips(c, fv.cur, bigs, layout, viewport, params.density, theme, axisW, state.tick);
   if (hover && !isDragging) drawCrosshair(c, hover, layout, viewport, bw, state.bars, axisW, state.tick);

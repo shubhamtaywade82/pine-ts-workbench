@@ -57,7 +57,7 @@ export function TerminalPlanPanel({ state, symbol, isLive, curPrice, context, mt
 
   const plan: TradePlan = { side, entry: Number(entry), stop: Number(stop), target: Number(target) };
   const metrics = planMetrics(plan, Number(account), Number(riskPct) / 100);
-  const warnings = planWarnings({ plan, metrics, levels, context, mtf, riskPercent: Number(riskPct) });
+  const warnings = planWarnings({ plan, metrics, levels, context, mtf, riskPercent: Number(riskPct), funding: state.perp?.funding });
   useEffect(() => { onPlanChange(metrics.isValid ? plan : undefined); }, [side, entry, stop, target, metrics.isValid]);
 
   const fill = (next: TradePlan): void => {

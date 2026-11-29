@@ -1,6 +1,6 @@
 import type { DepthSnapshot, DepthUpdate } from "./order-book";
 import type { BinanceTrade } from "./public-binance-feed";
-import type { BinanceAggTrade, BinanceMarkPrice } from "./binance-perp-feed";
+import type { BinanceAggTrade, BinanceForceOrder, BinanceMarkPrice } from "./binance-perp-feed";
 
 // Socket frames arrive as untyped JSON, and the book/candle code assumes the
 // documented field shapes; these guards are the single boundary that proves
@@ -65,4 +65,13 @@ export const isBinanceMarkPrice = (value: unknown): value is BinanceMarkPrice =>
   const frame = value as Partial<BinanceMarkPrice>;
   if (frame.e !== "markPriceUpdate" || !isFiniteNumber(frame.T) || !isFiniteNumber(frame.E)) return false;
   return isPositiveText(frame.p) && isPositiveText(frame.i) && parseText(frame.r) !== undefined;
+};
+
+/** `forceOrder` frame: side BUY/SELL, positive average price and filled quantity, finite trade time. */
+export const isBinanceForceOrder = (value: unknown): value is BinanceForceOrder => {
+  if (typeof value !== "object" || value === null) return false;
+  const frame = value as Partial<BinanceForceOrder>;
+  const o = frame.o as Partial<BinanceForceOrder["o"]> | undefined;
+  if (frame.e !== "forceOrder" || typeof o !== "object" || o === null) return false;
+  return (o.S === "BUY" || o.S === "SELL") && isFiniteNumber(o.T) && isPositiveText(o.ap) && isPositiveText(o.z);
 };

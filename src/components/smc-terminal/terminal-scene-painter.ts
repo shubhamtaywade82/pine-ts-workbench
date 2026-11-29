@@ -7,6 +7,7 @@ import { drawCandleLayers } from "./terminal-candle-painter";
 import { drawFormationLayers } from "./terminal-formation-painter";
 import { drawIndicatorLayers } from "./terminal-indicator-painter";
 import { drawOiStrip } from "./terminal-oi-painter";
+import { drawLiquidations } from "./terminal-liquidation-painter";
 
 interface SceneContext {
   c: CanvasRenderingContext2D;
@@ -241,7 +242,7 @@ export function sceneInputs(
   const pxPerBar = (layout.w / viewport.visible) * dpr;
   const pxPerPrice = (layout.h / (viewport.maxP - viewport.minP)) * dpr;
   return [
-    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi,
+    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi, state.liquidations,
     Math.round(viewport.center * pxPerBar), Math.round(viewport.visible * 100),
     Math.round(viewport.minP * pxPerPrice), Math.round(viewport.maxP * pxPerPrice),
     params, theme, layout.w, layout.h, dpr, highlightPrice,
@@ -289,6 +290,7 @@ export function drawScene(
     drawIndicatorLayers(ctx, state, floor, { i0, i1 }, theme, { lines: params.ma, events: params.indicators, density: params.density });
   }
   if (params.oi && state.oi && i1 >= i0) drawOiStrip(c, state.oi, { i0, i1 }, layout, viewport);
+  if (params.oi && state.liquidations && i1 >= i0) drawLiquidations(ctx, state.bars, state.liquidations, { i0, i1 }, theme);
   if (params.formations && i1 >= i0) drawFormationLayers(ctx, state, floor, { i0, i1 }, theme, params.density);
   if (params.candles && i1 >= i0) drawCandleLayers(ctx, state, floor, { i0, i1 }, theme, { density: params.density, anatomy: params.anatomy });
 

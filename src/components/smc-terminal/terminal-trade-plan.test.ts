@@ -75,4 +75,11 @@ describe("trade plan", () => {
     const plan: TradePlan = { side: "long", entry: 100, stop: 101, target: 106 };
     expect(planWarnings({ plan, metrics: planMetrics(plan, 1000, 0.01), levels, mtf: [], riskPercent: 1 })).toEqual([]);
   });
+
+  it("warns when funding shows the plan's side is crowded", () => {
+    const plan: TradePlan = { side: "long", entry: 100, stop: 98, target: 106 };
+    const text = planWarnings({ plan, metrics: planMetrics(plan, 1000, 0.01), levels, mtf: [], riskPercent: 1, funding: 0.0008 }).join(" ");
+    expect(text).toContain("longs are crowded");
+    expect(planWarnings({ plan, metrics: planMetrics(plan, 1000, 0.01), levels, mtf: [], riskPercent: 1, funding: -0.0008 }).join(" ")).not.toContain("crowded");
+  });
 });

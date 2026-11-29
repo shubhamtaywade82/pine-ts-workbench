@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseMarkPriceMessage, parsePerpStreamMessage } from "./binance-perp-feed";
+import { parseLiquidationMessage, parseMarkPriceMessage, parsePerpStreamMessage } from "./binance-perp-feed";
 
 const agg = { e: "aggTrade", E: 1, s: "SOLUSDT", a: 1117596722, p: "72.1600", q: "0.34", nq: "0.34", f: 1, l: 1, T: 1795981455214, m: true };
 
@@ -34,5 +34,19 @@ describe("mark price parsing", () => {
     expect(parseMarkPriceMessage(JSON.stringify({ data: { ...frame, e: "kline" } }))).toBeNull();
     expect(parseMarkPriceMessage(JSON.stringify({ data: { ...frame, p: "0" } }))).toBeNull();
     expect(parseMarkPriceMessage("{")).toBeNull();
+  });
+});
+
+describe("liquidation parsing", () => {
+  const frame = { e: "forceOrder", E: 1, o: { s: "SOLUSDT", S: "SELL", o: "LIMIT", f: "IOC", q: "12", p: "71.00", ap: "71.20", X: "FILLED", l: "12", z: "12", T: 1795990000000 } };
+
+  test("a forced sell is a long being liquidated, a forced buy a short", () => {
+    expect(parseLiquidationMessage(JSON.stringify({ data: frame }))).toEqual({ time: 1795990000000, price: 71.2, quantity: 12, side: "long" });
+    expect(parseLiquidationMessage(JSON.stringify({ data: { ...frame, o: { ...frame.o, S: "BUY" } } }))?.side).toBe("short");
+  });
+
+  test("ignores other frames", () => {
+    expect(parseLiquidationMessage(JSON.stringify({ data: { e: "markPriceUpdate" } }))).toBeNull();
+    expect(parseLiquidationMessage(JSON.stringify({ data: { ...frame, o: { ...frame.o, z: "0" } } }))).toBeNull();
   });
 });

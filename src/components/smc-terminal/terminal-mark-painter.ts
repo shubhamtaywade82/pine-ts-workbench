@@ -3,7 +3,7 @@ import type { PlotLayout, ViewportState } from "./terminal-types";
 const MARK_COLOR = "rgba(143,123,255,0.75)";
 
 /** Perpetual mark price as a faint dotted line with a small tag: the price liquidations and P&L use. */
-export function drawMarkLine(c: CanvasRenderingContext2D, mark: number, layout: PlotLayout, viewport: ViewportState): void {
+export function drawMarkLine(c: CanvasRenderingContext2D, mark: number, layout: PlotLayout, viewport: ViewportState, decimals: number): void {
   if (mark < viewport.minP || mark > viewport.maxP) return;
   const y = Math.round(layout.y + ((viewport.maxP - mark) / (viewport.maxP - viewport.minP)) * layout.h) + 0.5;
   c.save();
@@ -19,6 +19,6 @@ export function drawMarkLine(c: CanvasRenderingContext2D, mark: number, layout: 
   // Left edge: the right side is covered by the depth ladder and price chips.
   c.textAlign = "left";
   c.textBaseline = "bottom";
-  c.fillText(`MARK ${mark}`, layout.x + 4, y - 2);
+  c.fillText(`MARK ${mark.toFixed(decimals)}`, layout.x + 4, y - 2);
   c.restore();
 }

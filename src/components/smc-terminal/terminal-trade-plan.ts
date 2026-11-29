@@ -3,6 +3,7 @@ import type { KeyLevels } from "./terminal-key-levels";
 import type { MarketContext } from "./terminal-market-context";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { alignmentOf } from "./terminal-context-badge";
+import { CROWDED_FUNDING } from "./terminal-derivs";
 
 export interface TradePlan {
   side: "long" | "short";
@@ -59,12 +60,14 @@ interface WarningInput {
   context?: MarketContext;
   mtf: MtfRow[];
   riskPercent: number;
+  /** Perpetuals: current funding rate per period. */
+  funding?: number;
 }
 
 const isBetween = (price: number, a: number, b: number): boolean => price > Math.min(a, b) && price < Math.max(a, b);
 
 /** Conflicts between a plan and what the chart shows. Each one is a fact to weigh, never a signal to skip the trade. */
-export function planWarnings({ plan, metrics, levels, context, mtf, riskPercent }: WarningInput): string[] {
+export function planWarnings({ plan, metrics, levels, context, mtf, riskPercent, funding }: WarningInput): string[] {
   if (!metrics.isValid) return [];
   const warnings: string[] = [];
   const stopAtr = levels.atr > 0 ? Math.abs(plan.entry - plan.stop) / levels.atr : 0;
@@ -79,6 +82,8 @@ export function planWarnings({ plan, metrics, levels, context, mtf, riskPercent 
   if (context?.bias === against) warnings.push(`This ${plan.side} is against the chart's own ${against} read.`);
   const alignment = alignmentOf(mtf);
   if (alignment.label.startsWith(plan.side === "long" ? "ALIGNED ▼" : "ALIGNED ▲")) warnings.push(`Higher timeframes are ${alignment.label.toLowerCase()}, the opposite way.`);
+  const isCrowdedSide = funding !== undefined && (plan.side === "long" ? funding >= CROWDED_FUNDING : funding <= -CROWDED_FUNDING);
+  if (isCrowdedSide) warnings.push(`Funding is ${(funding! * 100).toFixed(4)}%: ${plan.side}s are crowded and pay to hold every period.`);
   if (riskPercent > MAX_RISK_PCT) warnings.push(`Risking ${riskPercent}% of the account on one trade is above the usual 1–2% guide.`);
   return warnings;
 }

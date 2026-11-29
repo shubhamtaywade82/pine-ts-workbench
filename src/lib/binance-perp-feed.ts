@@ -3,7 +3,7 @@ import {
   type BinanceSymbol, type ChartInterval, type FeedBar, type KlineRow, type LiveTrade, type MarketStreamCallbacks,
 } from "./public-binance-feed";
 import { BINANCE_FUTURES_MARKET_WS_URL, BINANCE_FUTURES_REST_URL } from "./binance-endpoints";
-import { isBinanceAggTrade, isBinanceMarkPrice, isDepthSnapshot } from "./binance-payloads";
+import { isBinanceAggTrade, isBinanceForceOrder, isBinanceMarkPrice, isDepthSnapshot } from "./binance-payloads";
 import type { DepthSnapshot } from "./order-book";
 
 /** USDⓈ-M aggregate trade: one or more fills at one price by one taker. Futures have no public per-fill stream. */
@@ -104,17 +104,47 @@ export const parseMarkPriceMessage = (raw: string): MarkPrice | null => {
   }
 };
 
-/** Mark price, index and funding once a second. Returns a function that closes the socket. */
-export const openMarkPriceStream = (symbol: BinanceSymbol, onMark: (mark: MarkPrice) => void, onClose: () => void): (() => void) => {
-  const socket = new WebSocket(`${BINANCE_FUTURES_MARKET_WS_URL}/stream?streams=${symbol.toLowerCase()}@markPrice@1s`);
-  socket.onclose = onClose;
+/** `<symbol>@forceOrder` frame: one liquidation order. Binance pushes at most the latest one per symbol per second. */
+export interface BinanceForceOrder { readonly e: "forceOrder"; readonly o: { readonly S: "BUY" | "SELL"; readonly ap: string; readonly z: string; readonly T: number } }
+
+export interface Liquidation {
+  time: number;
+  price: number;
+  quantity: number;
+  /** The position that was liquidated: a forced SELL closes a long, a forced BUY closes a short. */
+  side: "long" | "short";
+}
+
+export const parseLiquidationMessage = (raw: string): Liquidation | null => {
+  try {
+    const data = (JSON.parse(raw) as { data?: unknown }).data;
+    if (!isBinanceForceOrder(data)) return null;
+    return { time: data.o.T, price: Number(data.o.ap), quantity: Number(data.o.z), side: data.o.S === "SELL" ? "long" : "short" };
+  } catch {
+    return null;
+  }
+};
+
+export interface PerpInfoCallbacks {
+  onMark: (mark: MarkPrice) => void;
+  onLiquidation: (liquidation: Liquidation) => void;
+  onClose: () => void;
+}
+
+/** One socket with `<symbol>@markPrice@1s` and `<symbol>@forceOrder`. Returns a function that closes it. */
+export const openPerpInfoStream = (symbol: BinanceSymbol, callbacks: PerpInfoCallbacks): (() => void) => {
+  const lower = symbol.toLowerCase();
+  const socket = new WebSocket(`${BINANCE_FUTURES_MARKET_WS_URL}/stream?streams=${lower}@markPrice@1s/${lower}@forceOrder`);
+  socket.onclose = callbacks.onClose;
   socket.onerror = () => { if (socket.readyState === WebSocket.OPEN) closeQuietly(socket); };
   socket.onmessage = (event) => {
     const raw = event.data as string;
     const ping = raw.includes('"ping"') ? parseMarketStreamMessage(raw) : null;
     if (ping?.kind === "ping") { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ pong: ping.pong })); return; }
     const mark = parseMarkPriceMessage(raw);
-    if (mark) onMark(mark);
+    if (mark) { callbacks.onMark(mark); return; }
+    const liquidation = parseLiquidationMessage(raw);
+    if (liquidation) callbacks.onLiquidation(liquidation);
   };
   return () => releaseSocket(socket);
 };

@@ -5,6 +5,7 @@ import { collectSignals } from "./terminal-signal-stats";
 import { planMetrics, planWarnings, type TradePlan } from "./terminal-trade-plan";
 import { alignmentOf } from "./terminal-context-badge";
 import { fmtTf, tickDecimals } from "./terminal-formatters";
+import { describePerp } from "./terminal-derivs";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 
 const RECENT_SIGNAL_BARS = 12;
@@ -13,6 +14,8 @@ const ACCOUNT_FOR_PLAN = 1000;
 const RISK_FOR_PLAN = 0.01;
 
 export interface AiSnapshot {
+  /** Perpetuals: funding, basis and positioning in one sentence. */
+  perp?: string;
   /** Plain sentences computed from the numbers below; the model rephrases these rather than reasoning from raw values. */
   facts: string[];
   symbol: string;
@@ -85,6 +88,7 @@ function factsOf(s: Omit<AiSnapshot, "facts">): string[] {
   facts.push(describeTimeframes(s.multiTimeframe), `Alignment: ${s.alignment}.`);
   facts.push(describeLevel(s.levelsAbove[0], "above"), describeLevel(s.levelsBelow[0], "below"));
   facts.push(`Nearby resting size is ${s.nearbyBook.bidsPct}% bids.`);
+  if (s.perp) facts.push(s.perp);
   facts.push(s.recentSignals.length ? `Signals in the last 12 bars: ${s.recentSignals.map((x) => `${x.name} ${x.direction} ${x.barsAgo} bars ago`).join(", ")}.` : "No signals in the last 12 bars.");
   if (s.plan) {
     const stopSideLevels = s.plan.side === "long" ? s.levelsBelow : s.levelsAbove;
@@ -101,6 +105,7 @@ export function buildAiSnapshot({ symbol, state, price, context, mtf, trigger }:
   const levels = computeKeyLevels(state, count, price);
   const { bids, asks } = bookBalance(state.book, state.tick, price);
   const snapshot: Omit<AiSnapshot, "facts"> = {
+    perp: describePerp(state.perp),
     symbol,
     timeframe: fmtTf(state.tf),
     price: round(price, decimals),
@@ -118,7 +123,7 @@ export function buildAiSnapshot({ symbol, state, price, context, mtf, trigger }:
       .filter((s) => s.idx >= count - RECENT_SIGNAL_BARS)
       .map((s) => ({ name: s.name, direction: s.dir === 1 ? ("long" as const) : ("short" as const), barsAgo: count - 1 - s.idx }))
       .sort((a, b) => a.barsAgo - b.barsAgo),
-    planWarnings: state.plan ? planWarnings({ plan: state.plan, metrics: planMetrics(state.plan, ACCOUNT_FOR_PLAN, RISK_FOR_PLAN), levels, context, mtf, riskPercent: RISK_FOR_PLAN * 100 }) : [],
+    planWarnings: state.plan ? planWarnings({ plan: state.plan, metrics: planMetrics(state.plan, ACCOUNT_FOR_PLAN, RISK_FOR_PLAN), levels, context, mtf, riskPercent: RISK_FOR_PLAN * 100, funding: state.perp?.funding }) : [],
     plan: planOf(state.plan, decimals),
   };
   return { facts: [...(trigger ? [trigger] : []), ...factsOf(snapshot)], ...snapshot };

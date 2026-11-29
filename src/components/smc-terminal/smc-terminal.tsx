@@ -26,10 +26,11 @@ import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
 import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
 import { scopeSymbol, type Venue } from "./terminal-venue";
-import { useMarkPrice } from "./use-mark-price";
+import { usePerpInfo } from "./use-perp-info";
 import { useTev1 } from "./use-tev1";
 import { usePerpStats } from "./use-perp-stats";
 import { oiByBar } from "./terminal-positioning";
+import { basisBps } from "./terminal-derivs";
 import type { WatchFeed } from "./use-timeframe-watcher";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
@@ -57,7 +58,8 @@ export function SmcTerminal(): React.JSX.Element {
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [venue, setVenue] = useState<Venue>("spot");
   const journalSymbol = scopeSymbol(symbol, venue);
-  const markPrice = useMarkPrice(symbol, venue === "perp" && isLiveFeed);
+  const perpInfo = usePerpInfo(symbol, venue === "perp" && isLiveFeed);
+  const markPrice = perpInfo.mark;
   const symbolName = TERMINAL_SYMBOLS.find((s) => s.ticker === symbol)?.displayName ?? symbol;
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [hover, setHover] = useState<{ px: number; py: number } | null>(null);
@@ -93,9 +95,18 @@ export function SmcTerminal(): React.JSX.Element {
   const simRef = useRef<SimulationState>(buildSession(0, 5));
   // The overlay reads the sim every frame; the mark only needs to ride along on it.
   useEffect(() => { simRef.current.mark = markPrice?.mark; }, [markPrice]);
+  useEffect(() => { simRef.current.liquidations = perpInfo.liquidations; }, [perpInfo.liquidations, ui.sim]);
+  useEffect(() => {
+    simRef.current.perp = venue === "perp" ? {
+      funding: markPrice?.funding, basisBps: markPrice ? basisBps(ui.curPrice, markPrice.index) : undefined, positioning: perpStats?.read,
+    } : undefined;
+  }, [venue, markPrice, perpStats?.read, ui.curPrice, ui.sim]);
   // A new array only when the stats or the bars change, so the scene redraws for new OI and not every frame.
   useEffect(() => {
-    simRef.current.oi = perpStats?.isChartAligned ? oiByBar(simRef.current.bars, perpStats.points) : undefined;
+    const oi = perpStats?.isChartAligned ? oiByBar(simRef.current.bars, perpStats.points) : undefined;
+    simRef.current.oi = oi;
+    // Detectors read open interest off the bars, so they see it in every path that walks the chart's bars.
+    simRef.current.bars.forEach((bar, i) => { bar.oi = oi && Number.isFinite(oi[i]) ? oi[i] : undefined; });
   }, [perpStats?.points, perpStats?.isChartAligned, ui.sim.bars, ui.totalBars]);
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);

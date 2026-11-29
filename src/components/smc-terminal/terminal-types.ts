@@ -31,6 +31,7 @@ export const LEGEND_ITEMS: ReadonlyArray<{ mark: string; name: string; meaning: 
   { mark: "◢", name: "FORMATION", meaning: "triangle / wedge / range / double top, with break & target", color: "var(--cyan)" },
   { mark: "〰", name: "EMA / VWAP", meaning: "cyan EMA 9, violet EMA 21, amber dashed session VWAP", color: "var(--cyan)" },
   { mark: "⚑", name: "EVENTS", meaning: "EMA/VWAP cross, RSI divergence, squeeze & break", color: "var(--muted)" },
+  { mark: "●", name: "LIQUIDATION", meaning: "perp only: red = longs liquidated, green = shorts (sampled)", color: "var(--ask)" },
   { mark: "?", name: "forming", meaning: "pattern on the open candle, may vanish", color: "var(--muted)" },
   { mark: "◎", name: "ABS", meaning: "absorption: heavy trading, price stuck", color: "var(--bid)" },
   { mark: "⬚", name: "EXH", meaning: "exhaustion: push fading, volume dying", color: "var(--ask)" },
@@ -61,6 +62,8 @@ export interface Bar {
   v: number;
   buyR: number;
   path: number[];
+  /** Perpetuals: open interest at the bar close, when Binance publishes it for this timeframe. */
+  oi?: number;
 }
 
 export interface BigWall {
@@ -113,7 +116,7 @@ export interface TerminalParams {
   anatomy: boolean;
   /** Triangles, wedges, ranges and double tops/bottoms, with breakouts, retests and targets. */
   formations: boolean;
-  /** Perpetuals: open-interest strip on the chart. */
+  /** Perpetuals: open-interest strip and liquidation bubbles on the chart. */
   oi: boolean;
   /** EMA 9/21 and session VWAP lines. */
   ma: boolean;
