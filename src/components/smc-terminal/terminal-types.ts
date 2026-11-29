@@ -5,7 +5,15 @@ export const NORMAL = 220;
 export const SESSION_BARS = 240;
 export const START_PLAY = 200;
 export const MAX_BARS = 900;
-export const TF_MS: Record<number, number> = { 1: 60e3, 5: 300e3, 15: 900e3, 60: 3600e3 };
+// Timeframes are keyed in minutes, so the 1-second interval is a fractional minute.
+export const SECOND_TF = 1 / 60;
+export const TF_MS: Record<number, number> = { [SECOND_TF]: 1e3, 1: 60e3, 5: 300e3, 15: 900e3, 60: 3600e3 };
+
+import { SUPPORTED_SYMBOLS } from "@/lib/public-binance-feed";
+
+// Crypto only: the terminal needs the Binance depth and trade feeds, which the Indian-market entries don't have.
+export const TERMINAL_SYMBOLS = SUPPORTED_SYMBOLS.filter((s) => s.provider === "binance");
+export const DEFAULT_SYMBOL = "SOLUSDT";
 
 export type ThemeName = "ion" | "classic" | "ultra";
 export type CandleStyle = "hollow" | "solid";
@@ -13,6 +21,20 @@ export type RaySpan = "birth" | "window" | "full";
 export type WallEventType = "wall" | "pull" | "held" | "brk";
 export type LevelFilter = "all" | "bid" | "ask" | "evt" | "dom";
 export type SortOption = "dist" | "size" | "new";
+
+export const LEGEND_ITEMS: ReadonlyArray<{ mark: string; name: string; meaning: string; color: string }> = [
+  { mark: "▭", name: "FVG", meaning: "fair value gap: price skipped this zone", color: "var(--cyan)" },
+  { mark: "━", name: "BOS / CHoCH", meaning: "structure break / trend change", color: "var(--text)" },
+  { mark: "▣", name: "OB", meaning: "order block: last candle before a move", color: "var(--violet)" },
+  { mark: "═", name: "EQH / EQL", meaning: "equal highs/lows: stops pool here", color: "var(--amber)" },
+  { mark: "◎", name: "ABS", meaning: "absorption: heavy trading, price stuck", color: "var(--bid)" },
+  { mark: "⬚", name: "EXH", meaning: "exhaustion: push fading, volume dying", color: "var(--ask)" },
+  { mark: "↗", name: "CVD div", meaning: "price and buy/sell flow disagree", color: "var(--lime)" },
+  { mark: "▤", name: "ladder", meaning: "resting orders per price, right edge", color: "var(--muted)" },
+  { mark: "▮", name: "wall", meaning: "unusually big resting order", color: "var(--violet)" },
+  { mark: "◎", name: "held", meaning: "wall was tested and survived", color: "var(--lime)" },
+  { mark: "✕", name: "pulled", meaning: "wall vanished (cancelled or filled)", color: "var(--amber)" },
+];
 
 export interface ThemeColors {
   readonly bid: string;

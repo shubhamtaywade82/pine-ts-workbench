@@ -1,13 +1,54 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./smc-terminal.module.css";
-import { fmtP, fmtT } from "./terminal-formatters";
+import { fmtP, fmtT, fmtTf } from "./terminal-formatters";
+import { SECOND_TF, TERMINAL_SYMBOLS } from "./terminal-types";
+
+function SymbolPicker({ symbol, onChange }: { symbol: string; onChange: (symbol: string) => void }): React.JSX.Element {
+  const [isOpen, setIsOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const current = TERMINAL_SYMBOLS.find((s) => s.ticker === symbol);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !rootRef.current?.contains(e.target as Node)) setIsOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
+  }, [isOpen]);
+
+  return (
+    <div className={styles.symPicker} ref={rootRef}>
+      <button type="button" className={styles.symBtn} aria-haspopup="listbox" aria-expanded={isOpen} onClick={() => setIsOpen((open) => !open)}>
+        <span className={styles.pair}>{current?.displayName ?? symbol}</span>
+        <span className={styles.symChevron}>{isOpen ? "▴" : "▾"}</span>
+      </button>
+      {isOpen && (
+        <ul className={styles.symMenu} role="listbox" aria-label="Symbol">
+          {TERMINAL_SYMBOLS.map((s) => (
+            <li key={s.ticker} role="option" aria-selected={s.ticker === symbol}>
+              <button type="button" className={`${styles.symItem} ${s.ticker === symbol ? styles.symItemOn : ""}`}
+                onClick={() => { onChange(s.ticker); setIsOpen(false); }}>
+                <span className={styles.symCoin}>{s.ticker.replace("USDT", "").slice(0, 3)}</span>
+                <span className={styles.symName}>{s.displayName}</span>
+                <span className={styles.symTag}>PERP</span>
+                <span className={styles.symCheck}>{s.ticker === symbol ? "✓" : ""}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 interface TerminalHeaderProps {
   curPrice: number;
   priceDecimals: number;
   openPrice: number;
   timeframe: number;
+  symbol: string;
+  onSymbolChange: (symbol: string) => void;
   currentTime: number;
   isSoundOn: boolean;
   isHalted: boolean;
@@ -22,7 +63,7 @@ interface TerminalHeaderProps {
 }
 
 export function TerminalHeader({
-  curPrice, priceDecimals, openPrice, timeframe, currentTime, isSoundOn, isHalted,
+  curPrice, priceDecimals, openPrice, timeframe, symbol, onSymbolChange, currentTime, isSoundOn, isHalted,
   isLiveFeed, isLiveConnected, levelCount, onTimeframeChange,
   onToggleSound, onToggleKill, onToggleLiveFeed, onToggleSidebar,
 }: TerminalHeaderProps): React.JSX.Element {
@@ -47,7 +88,7 @@ export function TerminalHeader({
       </div>
       <div className={styles.vsep} />
       <div className={styles.sym}>
-        <span className={styles.pair}>SOL / USDT</span>
+        <SymbolPicker symbol={symbol} onChange={onSymbolChange} />
         <span className={styles.exch}>BINANCE PERP</span>
         <span className={`${styles.hdrPrice} ${isUp ? styles.up : styles.dn}`}>{fmtP(curPrice, priceDecimals)}</span>
         <span className={`${styles.hdrDelta} ${isUp ? styles.deltaUp : styles.deltaDn}`}>
@@ -55,14 +96,14 @@ export function TerminalHeader({
         </span>
       </div>
       <div className={styles.tfs} role="tablist" aria-label="Timeframe">
-        {[1, 5, 15, 60].map((tf) => (
+        {[SECOND_TF, 1, 5, 15, 60].map((tf) => (
           <button
             key={tf}
             type="button"
             className={`${styles.tfBtn} ${timeframe === tf ? styles.tfBtnOn : ""}`}
             onClick={() => onTimeframeChange(tf)}
           >
-            {tf === 60 ? "1h" : `${tf}m`}
+            {fmtTf(tf)}
           </button>
         ))}
       </div>

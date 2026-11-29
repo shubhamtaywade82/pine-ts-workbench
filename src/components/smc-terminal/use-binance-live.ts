@@ -5,7 +5,7 @@ import {
 import { subscribeBook, subscribeDepthWalls, type BookSubscription, type WallsSubscription } from "@/lib/depth-feed-browser";
 import { wallOptionsFor, type BookView, type Wall, type WallFrame } from "@/lib/depth-walls";
 import { LevelActivity, type ActivityLevel, type LevelFlow } from "@/lib/level-activity";
-import type { Bar, MarketEvent } from "./terminal-types";
+import { SECOND_TF, type Bar, type MarketEvent } from "./terminal-types";
 import { buildIntraBarPath } from "./terminal-simulation";
 
 interface LiveFeedCallbacks {
@@ -17,7 +17,7 @@ interface LiveFeedCallbacks {
 }
 
 const TF_TO_INTERVAL: Record<number, ChartInterval> = {
-  1: "1m", 5: "5m", 15: "15m", 60: "1h",
+  [SECOND_TF]: "1s", 1: "1m", 5: "5m", 15: "15m", 60: "1h",
 };
 
 /** Real aggressive-buy share from taker volume; falls back to a candle-colour guess when absent. */

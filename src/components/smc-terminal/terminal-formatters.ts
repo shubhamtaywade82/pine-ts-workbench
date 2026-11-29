@@ -12,9 +12,15 @@ export const fmtT = (t: number): string => {
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 };
 
+/** Minutes-keyed timeframe as a chart label: 1s, 5m, 1h. */
+export const fmtTf = (tf: number): string => {
+  if (tf < 1) return `${Math.round(tf * 60)}s`;
+  return tf >= 60 ? `${tf / 60}h` : `${tf}m`;
+};
+
 export const fmtAge = (bars: number, tf: number): string => {
   const m = bars * tf;
-  if (m < 1) return "<1m";
+  if (m < 1) return tf < 1 ? `${Math.round(m * 60)}s` : "<1m";
   if (m < 60) return m + "m";
   return (m / 60).toFixed(1) + "h";
 };

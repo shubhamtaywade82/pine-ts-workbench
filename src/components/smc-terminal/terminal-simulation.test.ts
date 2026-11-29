@@ -156,6 +156,7 @@ describe("SMC Terminal Formatters", () => {
     expect(fmtAge(0, 5)).toBe("<1m");
     expect(fmtAge(6, 5)).toBe("30m");
     expect(fmtAge(24, 5)).toBe("2.0h");
+    expect(fmtAge(45, 1 / 60)).toBe("45s");
   });
 
   it("converts hex to RGB and rgba strings", () => {

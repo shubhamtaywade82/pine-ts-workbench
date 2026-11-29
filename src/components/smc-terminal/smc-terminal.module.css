@@ -42,6 +42,23 @@
 
 .sym { display: flex; align-items: baseline; gap: 9px; font-family: "IBM Plex Mono", monospace; }
 .pair { font-weight: 600; font-size: 14px; letter-spacing: .02em; }
+.symPicker { position: relative; }
+.symBtn { display: flex; align-items: center; gap: 7px; padding: 4px 8px; border-radius: 7px; border: 1px solid transparent; color: inherit; font-family: inherit; cursor: pointer; transition: .15s; }
+.symBtn:hover, .symBtn[aria-expanded="true"] { background: var(--surface2); border-color: var(--line2); }
+.symChevron { font-size: 9px; color: var(--muted); }
+.symMenu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 220px; list-style: none; padding: 5px;
+  background: rgba(16,28,48,.97); border: 1px solid var(--line2); border-radius: 10px; backdrop-filter: blur(8px);
+  box-shadow: 0 14px 36px rgba(0,0,0,.55); animation: symMenuIn .12s ease-out;
+}
+@keyframes symMenuIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.symItem { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 9px; border-radius: 7px; border: none; background: none; color: var(--text); font-family: "IBM Plex Mono", monospace; font-size: 12px; text-align: left; cursor: pointer; }
+.symItem:hover { background: var(--overlay); }
+.symItemOn { background: rgba(63,193,255,.1); box-shadow: inset 0 0 0 1px rgba(63,193,255,.35); }
+.symCoin { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bg0); border: 1px solid var(--line2); font-size: 8px; font-weight: 600; color: var(--cyan); }
+.symName { flex: 1; font-weight: 600; }
+.symTag { font-size: 8px; letter-spacing: .1em; color: var(--violet); border: 1px solid rgba(143,123,255,.4); padding: 1px 4px; border-radius: 3px; }
+.symCheck { width: 12px; color: var(--cyan); }
 .exch { font-size: 9px; color: var(--violet); border: 1px solid rgba(143,123,255,.4); padding: 2px 5px; border-radius: 4px; letter-spacing: .1em; }
 .hdrPrice { font-size: 16px; font-weight: 600; }
 .hdrDelta { font-size: 11px; padding: 2px 6px; border-radius: 4px; }
@@ -102,10 +119,16 @@
 }
 .ohlcTitle { color: var(--muted); }
 .legend {
-  position: absolute; left: 10px; bottom: 34px; z-index: 5; pointer-events: none;
+  position: absolute; left: 10px; bottom: 34px; z-index: 5;
   background: rgba(11,20,36,.82); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
-  font-family: "IBM Plex Mono", monospace; font-size: 9px; color: var(--muted); backdrop-filter: blur(4px); max-width: 236px;
+  font-family: "IBM Plex Mono", monospace; font-size: 9px; color: var(--muted); backdrop-filter: blur(4px); max-width: 360px;
 }
+.legend summary { cursor: pointer; letter-spacing: .16em; color: var(--faint); list-style: none; }
+.legend summary::before { content: "▸ "; }
+.legend[open] summary::before { content: "▾ "; }
+.legend[open] summary { margin-bottom: 6px; }
+.legendRow { display: grid; grid-template-columns: 14px 78px 1fr; gap: 6px; line-height: 1.6; }
+.legendRow b { color: var(--text); font-weight: 600; }
 .banner {
   position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
   font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .14em; color: #FFD7DE;

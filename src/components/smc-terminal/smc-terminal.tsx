@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./smc-terminal.module.css";
 import {
-  TF_MS, THEMES, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
+  DEFAULT_SYMBOL, LEGEND_ITEMS, TERMINAL_SYMBOLS, TF_MS, THEMES, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
   type ThemeColors, type ToastItem, type ViewportState,
 } from "./terminal-types";
 import {
@@ -23,7 +23,7 @@ import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
 import type { LevelFlow } from "@/lib/level-activity";
 import { exportCanvasAsPng, findHoveredRay, formatRayTooltip } from "./terminal-actions";
-import { fmtP, fmtS, tickDecimals } from "./terminal-formatters";
+import { fmtP, fmtS, fmtTf, tickDecimals } from "./terminal-formatters";
 
 // Per-ms easing rate; ~80ms time constant keeps the forming candle smooth without lagging the tape.
 const LIVE_PRICE_EASE = 0.012;
@@ -42,6 +42,8 @@ export function SmcTerminal(): React.JSX.Element {
   const [isSoundOn, setIsSoundOn] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLiveFeed, setIsLiveFeed] = useState(true);
+  const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
+  const symbolName = TERMINAL_SYMBOLS.find((s) => s.ticker === symbol)?.displayName ?? symbol;
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [hover, setHover] = useState<{ px: number; py: number } | null>(null);
   const hoverRef = useRef<{ px: number; py: number } | null>(null);
@@ -68,12 +70,14 @@ export function SmcTerminal(): React.JSX.Element {
 
   // Restored after mount, not in the initial state, so server and first client render still match.
   useEffect(() => {
-    const saved = loadTerminalState({ params: DEF_PARAMS, tf: DEFAULT_TF, isSoundOn: true, isLiveFeed: true });
+    const saved = loadTerminalState({ params: DEF_PARAMS, tf: DEFAULT_TF, symbol: DEFAULT_SYMBOL, isSoundOn: true, isLiveFeed: true });
     // Follow is session state: restoring "off" after a drag would leave the chart stuck while live candles scroll away.
+    followRef.current = true;
     setParams({ ...saved.params, follow: true });
     setIsSoundOn(saved.isSoundOn);
     setSoundMuted(!saved.isSoundOn);
     setIsLiveFeed(saved.isLiveFeed);
+    setSymbol(saved.symbol);
     viewportRef.current.tVisible = saved.params.zoom;
     viewportRef.current.visible = saved.params.zoom;
     simRef.current = buildSession(0, saved.tf);
@@ -82,10 +86,13 @@ export function SmcTerminal(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    if (isRestored) saveTerminalState({ params, tf: ui.tf, isSoundOn, isLiveFeed });
-  }, [isRestored, params, ui.tf, isSoundOn, isLiveFeed]);
+    if (isRestored) saveTerminalState({ params, tf: ui.tf, symbol, isSoundOn, isLiveFeed });
+  }, [isRestored, params, ui.tf, symbol, isSoundOn, isLiveFeed]);
 
+  // The render loop reads follow synchronously: waiting for React to commit it let one more frame snap a drag back to the live edge.
+  const followRef = useRef(true);
   const onParamChange = useCallback(<K extends keyof TerminalParams>(key: K, val: TerminalParams[K]) => {
+    if (key === "follow") followRef.current = val as boolean;
     setParams((prev) => (prev[key] === val ? prev : { ...prev, [key]: val }));
   }, []);
 
@@ -191,7 +198,7 @@ export function SmcTerminal(): React.JSX.Element {
     setUi(makeUiState(sim));
   }, []);
 
-  const { isConnected: isLiveConnected } = useBinanceLive("SOLUSDT", ui.tf, isLiveFeed, {
+  const { isConnected: isLiveConnected } = useBinanceLive(symbol, ui.tf, isLiveFeed, {
     onHistoricalLoaded: handleHistorical, onBook: handleBook, onLiveTrade: handleTrade, onLiveKline: handleKline, onTapeEvent: handleTape,
   });
 
@@ -232,7 +239,7 @@ export function SmcTerminal(): React.JSX.Element {
         }
       }
 
-      if (params.follow && isPlaying) v.tCenter = sim.playhead - v.tVisible * 0.34;
+      if (followRef.current && isPlaying && !dragRef.current) v.tCenter = sim.playhead - v.tVisible * 0.34;
       v.tCenter = clamp(v.tCenter, v.tVisible * 0.35, sim.playhead + 14);
       const k = 1 - Math.exp(-dt * 0.012);
       v.center += (v.tCenter - v.center) * k;
@@ -275,21 +282,28 @@ export function SmcTerminal(): React.JSX.Element {
     return () => window.removeEventListener("keydown", onKey);
   }, [params.follow, onParamChange, resetView]);
 
-  const onExportPng = () => { exportCanvasAsPng(sceneRef.current, overlayRef.current, "SOLUSDT", ui.tf, ui.seed); addToast("Frame exported as PNG", "ok"); };
+  const onExportPng = () => { exportCanvasAsPng(sceneRef.current, overlayRef.current, symbol, ui.tf, ui.seed); addToast("Frame exported as PNG", "ok"); };
   const hitRay = findHoveredRay(hover, rayHitsRef.current);
   const rayInfo = hitRay ? formatRayTooltip(hitRay, Math.floor(ui.playhead), ui.tf) : null;
 
   return (
     <div className={styles.terminalContainer}>
       <TerminalHeader
-        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} currentTime={ui.currentTime}
+        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} currentTime={ui.currentTime}
         isSoundOn={isSoundOn} isHalted={isHalted} isLiveFeed={isLiveFeed} isLiveConnected={isLiveConnected}
         levelCount={ui.sim.bigsSnap[Math.floor(ui.playhead)]?.length ?? 0}
+        onSymbolChange={(next) => {
+          // A fresh session drops the old symbol's walls, events and zones before the new feed fills in.
+          simRef.current = buildSession(ui.seedIdx, ui.tf);
+          flashesRef.current = [];
+          setUi(makeUiState(simRef.current));
+          setSymbol(next);
+        }}
         onTimeframeChange={(tf) => {
           simRef.current.tf = tf;
           if (!isLiveFeed) { simRef.current = buildSession(ui.seedIdx, tf); setUi(makeUiState(simRef.current)); }
           else setUi((prev) => ({ ...prev, tf }));
-          addToast(`Timeframe ${tf}m`, "ok");
+          addToast(`Timeframe ${fmtTf(tf)}`, "ok");
         }}
         onToggleSound={() => { initAudio(); const next = !isSoundOn; setSoundMuted(!next); setIsSoundOn(next); }}
         onToggleKill={() => { setIsHalted((h) => !h); playSound.kill(); addToast(isHalted ? "Engine resumed" : "Kill switch engaged", isHalted ? "ok" : "danger"); }}
@@ -311,15 +325,19 @@ export function SmcTerminal(): React.JSX.Element {
             onDoubleClick={resetView}
           />
           <div className={styles.ohlc}>
-            <span className={styles.ohlcTitle}>SOL/USDT · {ui.tf}m</span>
+            <span className={styles.ohlcTitle}>{symbolName} · {fmtTf(ui.tf)}</span>
             <span>O <b>{fmtP(ui.curBar.o, dec)}</b></span><span>H <b>{fmtP(ui.curBar.h, dec)}</b></span><span>L <b>{fmtP(ui.curBar.l, dec)}</b></span><span>C <b>{fmtP(ui.curPrice, dec)}</b></span>
             <span style={{ color: ui.curPrice >= ui.curBar.o ? "var(--bid)" : "var(--ask)" }}>{ui.curBar.o ? (((ui.curPrice - ui.curBar.o) / ui.curBar.o) * 100).toFixed(2) : "0.00"}%</span>
             <span className={styles.ohlcTitle}>Vol <b style={{ color: "var(--cyan)" }}>{fmtS(ui.curBar.v)}</b></span>
           </div>
-          <div className={styles.legend}>
-            <div style={{ letterSpacing: ".16em", color: "var(--faint)", marginBottom: 6 }}>SMC LAYERS + LIQUIDITY RAILS</div>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}><span>FVG</span><span>BOS/CHoCH</span><span>OB</span><span>EQH/EQL</span><span>◎ ABS</span><span>⬚ EXH</span><span>CVD div</span><span>ladder</span><span>✕ pulled</span><span>◎ held</span><span>▮ wall</span></div>
-          </div>
+          <details className={styles.legend}>
+            <summary>LEGEND</summary>
+            {LEGEND_ITEMS.map(({ mark, name, meaning, color }) => (
+              <div key={name + mark} className={styles.legendRow}>
+                <span style={{ color }}>{mark}</span><b>{name}</b><span>{meaning}</span>
+              </div>
+            ))}
+          </details>
           {isHalted && <div className={styles.banner}>⏻ KILL SWITCH ENGAGED — ENGINE HALTED</div>}
           {rayInfo && hover && (
             <div className={styles.tooltip} style={{ left: Math.min(hover.px + 14, dimsRef.current.w - 240), top: Math.max(10, hover.py - 60) }}>

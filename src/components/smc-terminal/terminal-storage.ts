@@ -1,4 +1,4 @@
-import { TF_MS, type TerminalParams } from "./terminal-types";
+import { TERMINAL_SYMBOLS, TF_MS, type TerminalParams } from "./terminal-types";
 
 // Bump when a saved shape stops being compatible; old data is then ignored instead of misread.
 const STORAGE_KEY = "smc-terminal:v1";
@@ -6,6 +6,7 @@ const STORAGE_KEY = "smc-terminal:v1";
 export interface PersistedTerminal {
   params: TerminalParams;
   tf: number;
+  symbol: string;
   isSoundOn: boolean;
   isLiveFeed: boolean;
 }
@@ -29,6 +30,7 @@ export function loadTerminalState(defaults: PersistedTerminal): PersistedTermina
     return {
       params: mergeParams(defaults.params, saved.params),
       tf: typeof saved.tf === "number" && saved.tf in TF_MS ? saved.tf : defaults.tf,
+      symbol: TERMINAL_SYMBOLS.some((s) => s.ticker === saved.symbol) ? (saved.symbol as string) : defaults.symbol,
       isSoundOn: typeof saved.isSoundOn === "boolean" ? saved.isSoundOn : defaults.isSoundOn,
       isLiveFeed: typeof saved.isLiveFeed === "boolean" ? saved.isLiveFeed : defaults.isLiveFeed,
     };

@@ -1,5 +1,5 @@
 import { NORMAL, type RayHit } from "./terminal-types";
-import { fmtAge, fmtP, fmtS } from "./terminal-formatters";
+import { fmtAge, fmtP, fmtS, fmtTf } from "./terminal-formatters";
 
 export function exportCanvasAsPng(
   sc: HTMLCanvasElement | null,
@@ -19,7 +19,7 @@ export function exportCanvasAsPng(
   ctx.drawImage(sc, 0, 0);
   ctx.drawImage(oc, 0, 0);
   const a = document.createElement("a");
-  a.download = `nemesis-smc-${symbol.toLowerCase()}-${tf}m-seed${seed}.png`;
+  a.download = `nemesis-smc-${symbol.toLowerCase()}-${fmtTf(tf)}-seed${seed}.png`;
   a.href = out.toDataURL("image/png");
   a.click();
 }
