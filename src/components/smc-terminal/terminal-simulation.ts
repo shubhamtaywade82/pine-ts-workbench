@@ -286,10 +286,15 @@ export function buildSession(seedIdx: number, tf: number): SimulationState {
 /** Number of ticks merged into one ladder bin; never below one tick. */
 export const binTicks = (binSize: number, tick: number): number => Math.max(1, Math.round(binSize / tick));
 
-const BIN_TICK_MULTIPLES = [1, 2, 5, 10, 25, 50] as const;
+const BIN_TICK_MULTIPLES = [1, 2, 5, 10, 20, 25, 50, 100] as const;
+const MAX_BIN_PRICE = 1;
+const MIN_BIN_OPTIONS_TICKS = 10;
 
-/** Grouping steps offered for a symbol: whole multiples of its tick, finest first. */
-export const binOptions = (tick: number): number[] => BIN_TICK_MULTIPLES.map((m) => Number((m * tick).toPrecision(12)));
+/** Grouping steps offered for a symbol: whole multiples of its tick up to 1.0 (or 10 ticks if the tick is coarse), finest first. */
+export const binOptions = (tick: number): number[] => {
+  const cap = Math.max(MAX_BIN_PRICE, tick * MIN_BIN_OPTIONS_TICKS) + 1e-9;
+  return BIN_TICK_MULTIPLES.map((m) => Number((m * tick).toPrecision(12))).filter((step) => step <= cap);
+};
 
 /** One book snapshot merged into ladder bins. Prefer this per frame; aggregating every snapshot is O(bars). */
 export function aggregateSnap(snap: [number, number][], binSize: number, tick: number = BASE_BIN): Map<number, number> {
