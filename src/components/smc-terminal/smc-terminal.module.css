@@ -536,3 +536,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .tev1Pill { margin-top: 6px; font-family: "IBM Plex Mono", monospace; font-size: 9px; color: var(--muted); cursor: help; }
 .tev1Pill b { color: var(--violet); letter-spacing: .1em; margin-right: 4px; }
 .tev1Pill i { font-style: normal; color: var(--faint); }
+
+.posStrip { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-family: "IBM Plex Mono", monospace; font-size: 9px; color: var(--text); cursor: help; }
+.posStrip i { font-style: normal; color: var(--faint); letter-spacing: .08em; }
+.posStrip b { font-weight: 600; letter-spacing: .06em; }

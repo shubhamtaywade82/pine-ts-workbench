@@ -28,6 +28,8 @@ import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
 import { scopeSymbol, type Venue } from "./terminal-venue";
 import { useMarkPrice } from "./use-mark-price";
 import { useTev1 } from "./use-tev1";
+import { usePerpStats } from "./use-perp-stats";
+import { oiByBar } from "./terminal-positioning";
 import type { WatchFeed } from "./use-timeframe-watcher";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
@@ -42,7 +44,7 @@ const DEFAULT_TF = 5;
 
 const DEF_PARAMS: TerminalParams = {
   zoom: 96, candle: "hollow", theme: "ion", rays: true, ladder: true, fvg: true, filled: false,
-  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, ma: true, indicators: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, bin: 0.05, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, raySpan: "birth", speed: 1, follow: true, sideW: 380, sideCollapsed: false,
+  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, oi: true, ma: true, indicators: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, bin: 0.05, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, raySpan: "birth", speed: 1, follow: true, sideW: 380, sideCollapsed: false,
 };
 
 export function SmcTerminal(): React.JSX.Element {
@@ -64,6 +66,7 @@ export function SmcTerminal(): React.JSX.Element {
   const [highlightPrice, setHighlightPrice] = useState<number | null>(null);
   const [focusPrice, setFocusPrice] = useState<{ price: number; until: number } | null>(null);
   const [ui, setUi] = useState<UiState>(() => makeUiState(buildSession(0, 5)));
+  const perpStats = usePerpStats(symbol, ui.tf, venue === "perp" && isLiveFeed);
   const dec = tickDecimals(ui.sim.tick);
   const closedBars = Math.floor(ui.playhead);
   // Bucketed so a flickering book does not recompute the read on every update.
@@ -90,6 +93,10 @@ export function SmcTerminal(): React.JSX.Element {
   const simRef = useRef<SimulationState>(buildSession(0, 5));
   // The overlay reads the sim every frame; the mark only needs to ride along on it.
   useEffect(() => { simRef.current.mark = markPrice?.mark; }, [markPrice]);
+  // A new array only when the stats or the bars change, so the scene redraws for new OI and not every frame.
+  useEffect(() => {
+    simRef.current.oi = perpStats?.isChartAligned ? oiByBar(simRef.current.bars, perpStats.points) : undefined;
+  }, [perpStats?.points, perpStats?.isChartAligned, ui.sim.bars, ui.totalBars]);
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -442,7 +449,7 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} tev1={tev1Read} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} tev1={tev1Read} positioning={perpStats?.read} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}

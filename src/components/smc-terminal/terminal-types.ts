@@ -113,6 +113,8 @@ export interface TerminalParams {
   anatomy: boolean;
   /** Triangles, wedges, ranges and double tops/bottoms, with breakouts, retests and targets. */
   formations: boolean;
+  /** Perpetuals: open-interest strip on the chart. */
+  oi: boolean;
   /** EMA 9/21 and session VWAP lines. */
   ma: boolean;
   /** Indicator events: EMA/VWAP crosses, RSI divergence, Bollinger squeeze and its break. */

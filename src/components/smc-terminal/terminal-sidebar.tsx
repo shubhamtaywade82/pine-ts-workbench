@@ -7,6 +7,7 @@ import type { MarketContext } from "./terminal-market-context";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import type { Venue } from "./terminal-venue";
 import type { Tev1Read } from "./terminal-tev1";
+import type { PositioningRead } from "./terminal-positioning";
 import { TerminalSignalPanel } from "./terminal-signal-panel";
 import { TerminalPlanPanel } from "./terminal-plan-panel";
 import { TerminalAiPanel } from "./terminal-ai-panel";
@@ -28,6 +29,7 @@ interface TerminalSidebarProps {
   /** Symbol as the journal keys it (".P" for perpetuals). */
   journalSymbol: string;
   tev1?: Tev1Read;
+  positioning?: PositioningRead;
   isLiveFeed: boolean;
   isOpen: boolean;
   onClose: () => void;
@@ -204,7 +206,7 @@ function LiquidityTape({ state, floor }: { state: SimulationState; floor: number
 }
 
 export function TerminalSidebar({
-  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, venue, journalSymbol, tev1, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
+  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, venue, journalSymbol, tev1, positioning, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
 }: TerminalSidebarProps): React.JSX.Element {
   const [tab, setTab] = useState<"book" | "split" | "levels" | "signals" | "plan" | "ai">("book");
   const [filter, setFilter] = useState<LevelFilter>("all");
@@ -218,7 +220,7 @@ export function TerminalSidebar({
   return (
     <aside className={`${styles.sidebar} ${styles.sidebarMobile} ${isOpen ? styles.sidebarOpen : ""}`}>
       <div className={styles.sbResize} onPointerDown={onResizeStart} title="Drag to resize" />
-      <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} context={context} mtf={mtf} activeInterval={activeInterval} tev1={tev1} onClose={onClose} />
+      <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} context={context} mtf={mtf} activeInterval={activeInterval} tev1={tev1} positioning={positioning} onClose={onClose} />
       <div className={styles.tabBar}>
         {(["book", "split", "levels", "signals", "plan", "ai"] as const).map((t) => (
           <button
