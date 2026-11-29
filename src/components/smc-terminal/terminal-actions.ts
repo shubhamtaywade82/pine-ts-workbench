@@ -35,7 +35,7 @@ export function findHoveredRay(
 export function formatRayTooltip(ray: RayHit, floor: number, tf: number): { title: string; meta: string; col: string } {
   return {
     title: `${fmtP(ray.price)} · ${fmtS(ray.size)} resting`,
-    meta: `${ray.side === "bid" ? "Big Buyers" : "Big Sellers"} · ${(ray.size / NORMAL).toFixed(1)}× normal · waiting ${fmtAge(floor - ray.born, tf)}`,
+    meta: `${ray.side === "bid" ? "Big Buyers" : "Big Sellers"} · ${ray.inherited ? "already resting when you connected" : `waiting ${fmtAge(floor - ray.born, tf)}`}`,
     col: ray.side === "bid" ? "var(--bid)" : "var(--ask)",
   };
 }

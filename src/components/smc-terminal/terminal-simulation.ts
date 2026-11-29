@@ -28,10 +28,12 @@ export interface SimulationState {
   events: MarketEvent[];
   zones: FvgZone[];
   book: Map<number, number>;
-  bigs: Map<number, { born: number; side: "bid" | "ask"; seenAt?: number }>;
+  bigs: Map<number, { born: number; side: "bid" | "ask"; seenAt?: number; inherited?: boolean }>;
   playhead: number;
   startTime: number;
   tick: number;
+  /** Live mode only: false until the first book sync, whose walls are "inherited" because their real age is unknown. */
+  isBookPrimed?: boolean;
   /** Live mode only: eased on-screen price of the forming candle. */
   shown?: number;
   /** Live mode only: prints and pulled size per tick index over the last minute. */
@@ -221,11 +223,12 @@ export function syncOrderBookSnap(sim: SimulationState, book: Map<number, number
   for (const [idx, size] of pickWallCandidates(entries, sim.tick, price)) {
     const side = idx * sim.tick < price ? ("bid" as const) : ("ask" as const);
     const seen = previous.get(idx);
-    const meta = { born: seen?.born ?? f, side, seenAt: seen?.seenAt ?? now };
+    const meta = { born: seen?.born ?? f, side, seenAt: seen?.seenAt ?? now, inherited: seen ? seen.inherited : !sim.isBookPrimed };
     sim.bigs.set(idx, meta);
-    if (now - meta.seenAt >= WALL_MIN_AGE_MS) walls.push({ idx, born: meta.born, side, size });
+    if (now - meta.seenAt >= WALL_MIN_AGE_MS) walls.push({ idx, born: meta.born, side, size, inherited: meta.inherited });
   }
   sim.bigsSnap[f] = walls;
+  sim.isBookPrimed = true;
 }
 
 // Gaps smaller than this share of the recent average range are noise, not imbalance worth trading.

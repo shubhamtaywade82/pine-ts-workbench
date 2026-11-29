@@ -63,6 +63,8 @@ export interface BigWall {
   born: number;
   side: "bid" | "ask";
   size: number;
+  /** Already resting when the feed connected, so its true age is unknown and `born` is only "first seen". */
+  inherited?: boolean;
 }
 
 export interface MarketEvent {
@@ -142,6 +144,7 @@ export interface RayHit {
   size: number;
   side: "bid" | "ask";
   born: number;
+  inherited?: boolean;
 }
 
 export interface ToastItem {

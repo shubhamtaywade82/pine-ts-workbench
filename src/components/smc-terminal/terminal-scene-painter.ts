@@ -18,6 +18,7 @@ const Y = (p: number, v: ViewportState, l: PlotLayout): number =>
   l.y + ((v.maxP - p) / (v.maxP - v.minP)) * l.h;
 
 const TARGET_AXIS_LINES = 10;
+const INHERITED_FADE_PX = 60;
 const GRID_COLOR = "#2A3F66";
 
 /** Round 1/2/5 x 10^n step giving ~TARGET_AXIS_LINES lines, never finer than one tick. */
@@ -110,7 +111,13 @@ function drawRails(ctx: SceneContext, state: SimulationState, floor: number, par
       c.shadowBlur = params.glow * 14;
       c.shadowColor = col;
     }
-    c.strokeStyle = rgba(col, al);
+    // A rail whose real start is unknown fades in from its first-seen point instead of claiming a start it doesn't have.
+    if (b.inherited) {
+      const fade = c.createLinearGradient(x0, 0, x0 + INHERITED_FADE_PX, 0);
+      fade.addColorStop(0, rgba(col, 0));
+      fade.addColorStop(1, rgba(col, al));
+      c.strokeStyle = fade;
+    } else c.strokeStyle = rgba(col, al);
     c.lineWidth = th;
     c.lineCap = "round";
     c.beginPath();
@@ -118,11 +125,13 @@ function drawRails(ctx: SceneContext, state: SimulationState, floor: number, par
     c.lineTo(x1, y);
     c.stroke();
     c.restore();
-    c.fillStyle = rgba(col, 0.9);
-    c.beginPath();
-    c.arc(x0, y, Math.min(3, th), 0, 7);
-    c.fill();
-    hits.push({ price: p, y, x0, x1, size: b.size, side: b.side, born: b.born });
+    if (!b.inherited) {
+      c.fillStyle = rgba(col, 0.9);
+      c.beginPath();
+      c.arc(x0, y, Math.min(3, th), 0, 7);
+      c.fill();
+    }
+    hits.push({ price: p, y, x0, x1, size: b.size, side: b.side, born: b.born, inherited: b.inherited });
   }
   return hits;
 }

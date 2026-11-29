@@ -78,6 +78,20 @@ describe("SMC Terminal Simulation", () => {
     expect(session.bigsSnap[f][0].size).toBe(2500);
   });
 
+  it("marks walls already resting at connect as inherited, and later ones as new", () => {
+    const session = buildSession(0, 5);
+    const book = new Map<number, number>();
+    for (let k = 0; k < 20; k++) book.set(7400 + k, 100);
+    book.set(7410, 2500);
+    syncOrderBookSnap(session, book, 0);
+    book.set(7415, 2500);
+    syncOrderBookSnap(session, book, 11_000);
+    syncOrderBookSnap(session, book, 22_000);
+    const walls = session.bigsSnap[Math.floor(session.playhead)];
+    expect(walls.find((w) => w.idx === 7410)?.inherited).toBe(true);
+    expect(walls.find((w) => w.idx === 7415)?.inherited).toBe(false);
+  });
+
   it("drops a wall's age when it leaves the book", () => {
     const session = buildSession(0, 5);
     const book = new Map<number, number>();

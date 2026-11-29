@@ -146,6 +146,7 @@ export function SmcTerminal(): React.JSX.Element {
     sim.snaps = [];
     sim.bigsSnap = [];
     sim.events = [];
+    sim.isBookPrimed = false;
     sim.bars = bars;
     sim.playhead = bars.length - 1;
     sim.zones = computeAllFvgZones(bars, tick);
