@@ -172,11 +172,13 @@ function drawFormingCandle(c: CanvasRenderingContext2D, fv: FormingBar, l: PlotL
   }
 }
 
+const LEADER_REACH_PX = 14;
+
 interface PriceChip { y0: number; y: number; h: number; bg: string; fg: string; txt: string; border?: string }
 
 function resolveChips(chips: PriceChip[], l: PlotLayout): void {
   chips.sort((a, b) => a.y0 - b.y0);
-  for (const ch of chips) ch.y = clamp(ch.y0, l.y + 8, l.b - 8);
+  for (const ch of chips) ch.y = clamp(ch.y0 - ch.h / 2, l.y + 2, l.b - 2 - ch.h);
   for (let i = 1; i < chips.length; i++) {
     if (chips[i].y < chips[i - 1].y + chips[i - 1].h + 2) {
       chips[i].y = chips[i - 1].y + chips[i - 1].h + 2;
@@ -214,6 +216,21 @@ function drawPriceChips(c: CanvasRenderingContext2D, last: number, bigs: Simulat
   for (const ch of chips) {
     const tw = c.measureText(ch.txt).width + 10;
     const x = l.r + 2;
+    const chipMidY = ch.y + ch.h / 2;
+    if (Math.abs(chipMidY - ch.y0) > 1) {
+      // Chip was nudged off its price to avoid overlap; leader line points back to the true level.
+      const startX = l.r - LEADER_REACH_PX;
+      c.beginPath();
+      c.moveTo(startX, ch.y0);
+      c.lineTo(x, chipMidY);
+      c.strokeStyle = ch.border ?? ch.bg;
+      c.lineWidth = 1;
+      c.stroke();
+      c.beginPath();
+      c.arc(startX, ch.y0, 1.8, 0, Math.PI * 2);
+      c.fillStyle = ch.border ?? ch.bg;
+      c.fill();
+    }
     drawRoundRect(c, x, ch.y, Math.min(axisW - 4, tw), ch.h, 4);
     c.fillStyle = ch.bg;
     c.fill();
