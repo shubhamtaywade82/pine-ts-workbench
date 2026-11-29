@@ -190,7 +190,7 @@ describe("diffWalls", () => {
 });
 
 describe("TerminalOrderBook", () => {
-  it("renders mark/future price headers, order book column headers, and depth rows", () => {
+  it("renders mid/last price headers, order book column headers, and depth rows", () => {
     const session = buildSession(0, 5);
     const html = renderToString(React.createElement(TerminalOrderBook, {
       state: session,
@@ -198,11 +198,11 @@ describe("TerminalOrderBook", () => {
       binSize: 0.05,
     }));
 
-    expect(html).toContain("Mark price");
-    expect(html).toContain("Future price");
-    expect(html).toContain("VOL/DEPTH");
+    expect(html).toContain(">Mid<");
+    expect(html).toContain(">Last<");
+    expect(html).toContain("TOTAL");
+    expect(html).toContain("SIZE");
     expect(html).toContain("BID");
-    expect(html).toContain("PRICE");
     expect(html).toContain("ASK");
   });
 });

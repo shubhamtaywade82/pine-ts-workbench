@@ -57,6 +57,7 @@ export function SmcTerminal(): React.JSX.Element {
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const legendRef = useRef<HTMLDetailsElement>(null);
   const rayHitsRef = useRef<RayHit[]>([]);
   const flashesRef = useRef<FlashEvent[]>([]);
   const viewportRef = useRef<ViewportState>({ center: 167, visible: 96, tCenter: 167, tVisible: 96, minP: 70, maxP: 75, tMinP: 70, tMaxP: 75 });
@@ -91,6 +92,12 @@ export function SmcTerminal(): React.JSX.Element {
 
   // The render loop reads follow synchronously: waiting for React to commit it let one more frame snap a drag back to the live edge.
   const followRef = useRef(true);
+  useEffect(() => {
+    const closeLegend = (e: PointerEvent) => { if (!legendRef.current?.contains(e.target as Node)) legendRef.current?.removeAttribute("open"); };
+    document.addEventListener("pointerdown", closeLegend);
+    return () => document.removeEventListener("pointerdown", closeLegend);
+  }, []);
+
   const onParamChange = useCallback(<K extends keyof TerminalParams>(key: K, val: TerminalParams[K]) => {
     if (key === "follow") followRef.current = val as boolean;
     setParams((prev) => (prev[key] === val ? prev : { ...prev, [key]: val }));
@@ -330,7 +337,7 @@ export function SmcTerminal(): React.JSX.Element {
             <span style={{ color: ui.curPrice >= ui.curBar.o ? "var(--bid)" : "var(--ask)" }}>{ui.curBar.o ? (((ui.curPrice - ui.curBar.o) / ui.curBar.o) * 100).toFixed(2) : "0.00"}%</span>
             <span className={styles.ohlcTitle}>Vol <b style={{ color: "var(--cyan)" }}>{fmtS(ui.curBar.v)}</b></span>
           </div>
-          <details className={styles.legend}>
+          <details className={styles.legend} ref={legendRef}>
             <summary>LEGEND</summary>
             {LEGEND_ITEMS.map(({ mark, name, meaning, color }) => (
               <div key={name + mark} className={styles.legendRow}>
@@ -338,6 +345,15 @@ export function SmcTerminal(): React.JSX.Element {
               </div>
             ))}
           </details>
+          <TerminalDeck
+            params={params} isLiveFeed={isLiveFeed} isPlaying={isPlaying} playhead={ui.playhead} totalBars={ui.totalBars} seed={ui.seed} tick={ui.sim.tick}
+            onTogglePlay={() => { if (isHalted) { addToast("Engine halted", "danger"); return; } setIsPlaying((p) => !p); }}
+            onStep={() => { setIsPlaying(false); simRef.current.playhead = Math.floor(simRef.current.playhead) + 1.999; setUi(makeUiState(simRef.current)); }}
+            onScrub={(v) => { ensureBars(simRef.current, v + 2); simRef.current.playhead = v + 0.999; restoreSnapshot(simRef.current, v); setUi(makeUiState(simRef.current)); }}
+            onToggleFollow={() => onParamChange("follow", !params.follow)}
+            onReseed={() => { const next = (ui.seedIdx + 1) % 6; simRef.current = buildSession(next, ui.tf); setUi(makeUiState(simRef.current)); addToast(`Reseeded · seed ${simRef.current.seed}`, "ok"); }}
+            onParamChange={onParamChange} onResetView={resetView} onExportPng={onExportPng}
+          />
           {isHalted && <div className={styles.banner}>⏻ KILL SWITCH ENGAGED — ENGINE HALTED</div>}
           {rayInfo && hover && (
             <div className={styles.tooltip} style={{ left: Math.min(hover.px + 14, dimsRef.current.w - 240), top: Math.max(10, hover.py - 60) }}>
@@ -363,15 +379,6 @@ export function SmcTerminal(): React.JSX.Element {
         />
       </main>
 
-      <TerminalDeck
-        params={params} isPlaying={isPlaying} playhead={ui.playhead} totalBars={ui.totalBars} seed={ui.seed} tick={ui.sim.tick}
-        onTogglePlay={() => { if (isHalted) { addToast("Engine halted", "danger"); return; } setIsPlaying((p) => !p); }}
-        onStep={() => { setIsPlaying(false); simRef.current.playhead = Math.floor(simRef.current.playhead) + 1.999; setUi(makeUiState(simRef.current)); }}
-        onScrub={(v) => { ensureBars(simRef.current, v + 2); simRef.current.playhead = v + 0.999; restoreSnapshot(simRef.current, v); setUi(makeUiState(simRef.current)); }}
-        onToggleFollow={() => onParamChange("follow", !params.follow)}
-        onReseed={() => { const next = (ui.seedIdx + 1) % 6; simRef.current = buildSession(next, ui.tf); setUi(makeUiState(simRef.current)); addToast(`Reseeded · seed ${simRef.current.seed}`, "ok"); }}
-        onParamChange={onParamChange} onResetView={resetView} onExportPng={onExportPng}
-      />
 
       {isSidebarOpen && <div className={styles.scrim} onClick={() => setIsSidebarOpen(false)} />}
       <div className={styles.toasts}>

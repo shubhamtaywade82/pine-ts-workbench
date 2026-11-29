@@ -234,14 +234,14 @@ export function TerminalOrderBook({
     <div className={styles.bookPanel} onMouseLeave={() => onHighlightPrice?.(null)}>
       <div className={styles.bookHeaderFirst}>
         <div className={styles.bookPriceStat}>
-          <span className={styles.bookPriceStatLabel}>Mark price</span>
+          <span className={styles.bookPriceStatLabel} title="Midpoint of best bid and best ask">Mid</span>
           <span className={styles.bookPriceStatVal}>{fmtP(markPrice, dec)}</span>
         </div>
         <div className={styles.bookSpreadBadge}>
           <span>SPREAD {fmtP(spread, dec)}</span>
         </div>
         <div className={styles.bookPriceStat}>
-          <span className={styles.bookPriceStatLabel}>Future price</span>
+          <span className={styles.bookPriceStatLabel} title="Last traded price">Last</span>
           <span className={`${styles.bookPriceStatVal} ${futurePrice >= markPrice ? styles.up : styles.dn}`}>
             {fmtP(futurePrice, dec)}
           </span>
@@ -249,12 +249,12 @@ export function TerminalOrderBook({
       </div>
 
       <div className={styles.bookColsHeader}>
-        <span className={styles.colDepthBid}>VOL/DEPTH</span>
-        <span className={styles.colBid}>BID</span>
-        <span className={styles.colPriceBid}>PRICE</span>
-        <span className={styles.colPriceAsk}>PRICE</span>
-        <span className={styles.colAsk}>ASK</span>
-        <span className={styles.colDepthAsk}>VOL/DEPTH</span>
+        <span className={styles.colDepthBid} title="Running total of bids from the best bid down">TOTAL</span>
+        <span className={styles.colBid} title="Size resting at this price">SIZE</span>
+        <span className={styles.colPriceBid}>BID</span>
+        <span className={styles.colPriceAsk}>ASK</span>
+        <span className={styles.colAsk} title="Size resting at this price">SIZE</span>
+        <span className={styles.colDepthAsk} title="Running total of asks from the best ask up">TOTAL</span>
       </div>
 
       <div className={styles.bookRowsList}>

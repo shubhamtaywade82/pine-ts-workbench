@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import styles from "./smc-terminal.module.css";
 import { NORMAL, type LevelFilter, type MarketEvent, type SortOption } from "./terminal-types";
-import { binOptions, type SimulationState } from "./terminal-simulation";
+import { binOptions, median, type SimulationState } from "./terminal-simulation";
 import { TerminalDomPanel, TerminalOrderBook } from "./terminal-dom-panel";
-import { fmtAge, fmtP as fmtPrice, fmtS, fmtT, tickDecimals } from "./terminal-formatters";
+import { fmtAge, fmtP as fmtPrice, fmtS, fmtT, fmtTs, tickDecimals } from "./terminal-formatters";
 
 interface TerminalSidebarProps {
   state: SimulationState;
@@ -44,6 +44,12 @@ function filterAndSortLevels(state: SimulationState, filter: LevelFilter, query:
   return rows.slice(0, 40);
 }
 
+// Share of price within which resting size counts toward the bids/asks balance; a fixed price distance breaks across symbols.
+const BALANCE_WINDOW_PCT = 0.005;
+
+/** Level size multiples are relative to the live book's median level, so they mean the same on any symbol. */
+const typicalSize = (state: SimulationState): number => median([...state.book.values()]) || NORMAL;
+
 interface SidebarHeadProps {
   state: SimulationState;
   curPrice: number;
@@ -64,7 +70,7 @@ function TerminalSidebarHead({
   let asksTotal = 0;
   for (const [idx, size] of state.book) {
     const p = idx * state.tick;
-    if (Math.abs(p - curPrice) <= 1.2) {
+    if (Math.abs(p - curPrice) <= curPrice * BALANCE_WINDOW_PCT) {
       if (p < curPrice) bidsTotal += size;
       else asksTotal += size;
     }
@@ -90,7 +96,7 @@ function TerminalSidebarHead({
         <i className={styles.bidBar} style={{ width: `${(bidsTotal / totalBook) * 100}%` }} />
         <i className={styles.askBar} style={{ width: `${(asksTotal / totalBook) * 100}%` }} />
       </div>
-      <div className={styles.totalsLabel}>
+      <div className={styles.totalsLabel} title="Resting size within 0.5% of price">
         <span style={{ color: "var(--bid)" }}>bids {fmtS(bidsTotal)}</span>
         <span style={{ color: "var(--ask)" }}>asks {fmtS(asksTotal)}</span>
       </div>
@@ -157,6 +163,7 @@ function TerminalSidebarLevels({
   state, rows, mid, floor, filter, binSize, onFocusPrice, onHighlightPrice,
 }: SidebarLevelsProps): React.JSX.Element {
   const fmtP = (p: number): string => fmtPrice(p, tickDecimals(state.tick));
+  const typical = typicalSize(state);
 
   if (filter === "dom") return <TerminalDomPanel state={state} price={mid} binSize={binSize} />;
   if (rows.length === 0) return <div style={{ padding: "18px 10px", textAlign: "center", color: "var(--faint)", fontSize: 10 }}>No levels match filter.</div>;
@@ -165,7 +172,8 @@ function TerminalSidebarLevels({
     <div className={styles.levelsList} role="list" onMouseLeave={() => onHighlightPrice(null)}>
       {rows.map((r, i) => {
         const dist = r.price - mid;
-        const mult = (r.size / NORMAL).toFixed(1);
+        const ratio = r.size / typical;
+        const mult = ratio > 99 ? "99+" : ratio.toFixed(1);
         const pillCls = r.kind === "evt"
           ? r.type === "pull" ? styles.pillPull : r.type === "held" ? styles.pillHeld : styles.pillBrk
           : styles.pillRest;
@@ -183,16 +191,16 @@ function TerminalSidebarLevels({
               <div style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 12 }}>
                 <span style={{ fontWeight: 600 }}>{fmtP(r.price)}</span>
                 <span style={{ color: "var(--text)", fontSize: 11 }}>{fmtS(r.size)}</span>
-                <span style={{ color: "var(--violet)", fontSize: 10 }}>{mult}× norm</span>
+                <span style={{ color: "var(--violet)", fontSize: 10 }}>{mult}× typical</span>
               </div>
               <div style={{ fontSize: 9, color: "var(--faint)", marginTop: 2 }}>
                 {r.kind === "evt"
                   ? `${fmtT(state.bars[r.bar ?? 0]?.t ?? 0)} · ${r.type === "pull" ? "vanished" : r.type === "held" ? "absorbed" : "broken"}`
-                  : `waiting ${fmtAge(floor - (r.born ?? 0), state.tf)} · ${dist >= 0 ? "+" : ""}${dist.toFixed(2)}`}
+                  : `resting ${fmtAge(floor - (r.born ?? 0), state.tf)} · ${fmtP(Math.abs(dist))} ${dist >= 0 ? "above" : "below"} price`}
               </div>
             </div>
             <span className={`${styles.pill} ${pillCls}`}>
-              {r.kind === "evt" ? (r.type === "pull" ? "PULLED" : r.type === "held" ? "HELD" : "BROKEN") : "REST"}
+              {r.kind === "evt" ? (r.type === "pull" ? "PULLED" : r.type === "held" ? "HELD" : "BROKEN") : "RESTING"}
             </span>
           </button>
         );
@@ -222,8 +230,8 @@ function LiquidityTape({ state, floor }: { state: SimulationState; floor: number
         return (
           <div key={`${e.bar}-${e.price}-${e.type}-${i}`} className={styles.tapeRow}>
             <span className={cls}>{icon}</span>
-            <span className={styles.tapeText}>{verb} <em>{fmtS(e.size)} @</em> {fmtPrice(e.price, decimals)} <em>· {(e.size / NORMAL).toFixed(1)}×</em></span>
-            <span className={styles.tapeTime}>{fmtT(time)}</span>
+            <span className={styles.tapeText}>{verb} <em>{fmtS(e.size)} @</em> {fmtPrice(e.price, decimals)} <em>· {e.side}</em></span>
+            <span className={styles.tapeTime}>{fmtTs(time)}</span>
           </div>
         );
       })}
@@ -258,28 +266,27 @@ export function TerminalSidebar({
             className={`${styles.tabBtn} ${tab === t ? styles.tabBtnActive : ""}`}
             onClick={() => setTab(t)}
           >
-            {t === "book" ? "ORDER BOOK" : t === "split" ? "SPLIT" : "SMC LEVELS"}
+            {t === "book" ? "BOOK" : t === "split" ? "BOOK + WALLS" : "WALLS + TAPE"}
           </button>
         ))}
       </div>
       {tab !== "book" && (
-        <TerminalSidebarTools
-          filter={filter} search={search} sort={sort} onFilter={setFilter} onSearch={setSearch} onSort={setSort}
-        />
+        <>
+          <TerminalSidebarTools filter={filter} search={search} sort={sort} onFilter={setFilter} onSearch={setSearch} onSort={setSort} />
+          <TerminalSidebarLevels
+            state={state} rows={rows} mid={mid} floor={floor} filter={filter} binSize={binSize}
+            onFocusPrice={onFocusPrice} onHighlightPrice={onHighlightPrice}
+          />
+        </>
       )}
-      {tab !== "book" && (
-        <TerminalSidebarLevels
-          state={state} rows={rows} mid={mid} floor={floor} filter={filter} binSize={binSize}
-          onFocusPrice={onFocusPrice} onHighlightPrice={onHighlightPrice}
-        />
-      )}
-      {tab !== "book" && filter !== "dom" && <LiquidityTape state={state} floor={floor} />}
+      {tab === "levels" && filter !== "dom" && <LiquidityTape state={state} floor={floor} />}
       {tab !== "levels" && (
         <>
-          <div className={styles.sbTools}>
-            <select className={styles.sortSel} value={bookStep} onChange={(e) => setBookStep(Number(e.target.value))} title="Price grouping">
-              <option value={0}>Group {fmtPrice(state.tick, tickDecimals(state.tick))} (tick)</option>
-              {binOptions(state.tick).slice(1).map((step) => <option key={step} value={step}>Group {fmtPrice(step, tickDecimals(state.tick))}</option>)}
+          <div className={`${styles.sbTools} ${styles.groupRow}`}>
+            <label htmlFor="book-group">PRICE GROUPING</label>
+            <select id="book-group" className={styles.sortSel} value={bookStep} onChange={(e) => setBookStep(Number(e.target.value))} title="Price grouping">
+              <option value={0}>{fmtPrice(state.tick, tickDecimals(state.tick))} (tick)</option>
+              {binOptions(state.tick).slice(1).map((step) => <option key={step} value={step}>{fmtPrice(step, tickDecimals(state.tick))}</option>)}
             </select>
           </div>
           <TerminalOrderBook

@@ -190,7 +190,7 @@ const MAX_WALLS_PER_SIDE = 6;
 // Spoofed or flickering orders vanish within seconds; only walls that stay are worth a rail.
 const WALL_MIN_AGE_MS = 10_000;
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 }

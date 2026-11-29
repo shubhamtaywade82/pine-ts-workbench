@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styles from "./smc-terminal.module.css";
 import { binOptions } from "./terminal-simulation";
 import { fmtP, tickDecimals } from "./terminal-formatters";
@@ -6,6 +6,7 @@ import type { CandleStyle, RaySpan, TerminalParams, ThemeName } from "./terminal
 
 interface TerminalDeckProps {
   params: TerminalParams;
+  isLiveFeed: boolean;
   isPlaying: boolean;
   playhead: number;
   totalBars: number;
@@ -63,7 +64,7 @@ type ParamChange = TerminalDeckProps["onParamChange"];
 
 function SettingsPanel({ params, seed, tick, onParamChange, onReseed, onResetView, onExportPng }: Pick<TerminalDeckProps, "params" | "seed" | "tick" | "onReseed" | "onResetView" | "onExportPng"> & { onParamChange: ParamChange }): React.JSX.Element {
   return (
-    <div className={styles.deckPanel} aria-label="Chart settings">
+    <div className={styles.deckPanel} data-deck aria-label="Chart settings">
       <PanelGroup label="LAYERS">
         {LAYER_KEYS.map((key) => (
           <button key={key} type="button" className={`${styles.ctl} ${params[key] ? styles.ctlOn : ""}`} onClick={() => onParamChange(key, !params[key])}>
@@ -109,29 +110,52 @@ function SettingsPanel({ params, seed, tick, onParamChange, onReseed, onResetVie
   );
 }
 
+function ReplayControls({ params, isPlaying, playhead, totalBars, onTogglePlay, onStep, onScrub, onParamChange }: Pick<TerminalDeckProps, "params" | "isPlaying" | "playhead" | "totalBars" | "onTogglePlay" | "onStep" | "onScrub" | "onParamChange">): React.JSX.Element {
+  return (
+    <div className={styles.deckCluster}>
+      <button type="button" className={`${styles.ctl} ${styles.ctlPlay}`} onClick={onTogglePlay} title="Play / pause (Space)">
+        {isPlaying ? "❚❚ PAUSE" : "▶ PLAY"}
+      </button>
+      <button type="button" className={styles.ctl} onClick={onStep} title="Step one bar (→)">⇥ STEP</button>
+      <select className={styles.sortSel} value={params.speed} onChange={(e) => onParamChange("speed", Number(e.target.value))} title="Replay speed">
+        <option value="0.5">0.5×</option>
+        <option value="1">1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+      <RangeField label="REPLAY POSITION" min={10} max={Math.max(11, totalBars - 1)} value={Math.floor(playhead)} onChange={onScrub} />
+    </div>
+  );
+}
+
 export function TerminalDeck(props: TerminalDeckProps): React.JSX.Element {
-  const { params, isPlaying, playhead, totalBars, onTogglePlay, onStep, onScrub, onToggleFollow, onParamChange } = props;
+  const { params, isLiveFeed, onToggleFollow, onParamChange, onResetView } = props;
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isPanelOpen) return undefined;
+    const closeOnOutside = (e: PointerEvent) => { if (!(e.target as Element).closest("[data-deck]")) setIsPanelOpen(false); };
+    const closeOnEscape = (e: KeyboardEvent) => { if (e.key === "Escape") setIsPanelOpen(false); };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => { document.removeEventListener("pointerdown", closeOnOutside); document.removeEventListener("keydown", closeOnEscape); };
+  }, [isPanelOpen]);
 
   return (
     <>
       {isPanelOpen && <SettingsPanel {...props} />}
-      <div className={styles.deck} aria-label="Control deck">
-        <button type="button" className={`${styles.ctl} ${styles.ctlPlay}`} onClick={onTogglePlay} title="Play / pause (Space)">
-          {isPlaying ? "❚❚ PAUSE" : "▶ PLAY"}
-        </button>
-        <button type="button" className={styles.ctl} onClick={onStep} title="Step one bar (→)">⇥</button>
-        <select className={styles.sortSel} value={params.speed} onChange={(e) => onParamChange("speed", Number(e.target.value))} title="Replay speed">
-          <option value="0.5">0.5×</option>
-          <option value="1">1×</option>
-          <option value="2">2×</option>
-          <option value="4">4×</option>
-        </select>
-        <RangeField label="REPLAY" min={10} max={Math.max(11, totalBars - 1)} value={Math.floor(playhead)} onChange={onScrub} />
-        <button type="button" className={`${styles.ctl} ${params.follow ? styles.ctlFollowOn : ""}`} onClick={onToggleFollow} title="Follow price (F)">
-          ⌖ FOLLOW
+      <div className={styles.deck} data-deck aria-label="Control deck">
+        {isLiveFeed
+          ? <span className={styles.deckStatus}><i /> LIVE · Binance</span>
+          : <ReplayControls {...props} onParamChange={onParamChange} />}
+        <button
+          type="button" className={`${styles.ctl} ${params.follow ? styles.ctlFollowOn : styles.ctlBackToLive}`}
+          onClick={onToggleFollow} title="Follow price (F)"
+        >
+          {params.follow ? "⌖ FOLLOWING" : "⇥ BACK TO LATEST"}
         </button>
         <span className={styles.deckSpacer} />
+        <button type="button" className={styles.ctl} onClick={onResetView} title="Reset zoom and view (R / double-click)">⟲ RESET VIEW</button>
         <button
           type="button" className={`${styles.ctl} ${isPanelOpen ? styles.ctlOn : ""}`} aria-expanded={isPanelOpen}
           onClick={() => setIsPanelOpen((open) => !open)} title="Layers, view and engine settings"

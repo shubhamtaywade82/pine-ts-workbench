@@ -18,6 +18,8 @@ export const fmtTf = (tf: number): string => {
   return tf >= 60 ? `${tf / 60}h` : `${tf}m`;
 };
 
+export const fmtTs = (t: number): string => `${fmtT(t)}:${String(new Date(t).getSeconds()).padStart(2, "0")}`;
+
 export const fmtAge = (bars: number, tf: number): string => {
   const m = bars * tf;
   if (m < 1) return tf < 1 ? `${Math.round(m * 60)}s` : "<1m";
