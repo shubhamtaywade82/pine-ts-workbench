@@ -2,6 +2,7 @@ import type { PlotLayout, TerminalParams, ThemeColors, ViewportState } from "./t
 import type { SimulationState } from "./terminal-simulation";
 import { rgba } from "./terminal-formatters";
 import { analyzeSmc, type SmcAnalysis } from "./terminal-smc";
+import type { FocusFilter } from "./terminal-focus";
 
 interface SmcContext {
   c: CanvasRenderingContext2D;
@@ -52,12 +53,13 @@ function drawStructure(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColors, de
   }
 }
 
-function drawOrderBlocks(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColors, density: number): void {
+function drawOrderBlocks(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColors, density: number, focus?: FocusFilter): void {
   const { c, layout } = ctx;
   c.font = FONT;
   c.textBaseline = "middle";
   c.textAlign = "left";
   for (const block of smc.blocks) {
+    if (focus && (block.isMitigated || block.end !== undefined || !focus.isNear(block.lo, block.hi))) continue;
     const x0 = Math.max(layout.x, xOf(block.start, ctx) - ctx.bw / 2);
     const x1 = block.end === undefined ? layout.r : Math.min(layout.r, xOf(block.end, ctx));
     const y0 = yOf(block.hi, ctx);
@@ -157,11 +159,11 @@ function drawPremiumDiscount(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColo
 
 /** Draws the enabled SMC layers over confirmed bars (`floor` excludes the forming bar). */
 export function drawSmcLayers(
-  ctx: SmcContext, state: SimulationState, floor: number, params: TerminalParams, theme: ThemeColors,
+  ctx: SmcContext, state: SimulationState, floor: number, params: TerminalParams, theme: ThemeColors, focus?: FocusFilter,
 ): void {
   const smc = analyzeSmc(state.bars, Math.min(floor, state.bars.length));
   ctx.c.save();
-  if (params.ob) drawOrderBlocks(ctx, smc, theme, params.density);
+  if (params.ob) drawOrderBlocks(ctx, smc, theme, params.density, focus);
   if (params.pd) drawPremiumDiscount(ctx, smc, theme);
   if (params.liq) drawLiquidity(ctx, smc, theme);
   if (params.bos) drawStructure(ctx, smc, theme, params.density);

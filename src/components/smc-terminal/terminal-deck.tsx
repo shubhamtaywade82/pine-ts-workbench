@@ -157,7 +157,7 @@ export function TerminalDeck(props: TerminalDeckProps): React.JSX.Element {
         <button
           type="button" className={`${styles.ctl} ${params.focus ? styles.ctlOn : ""}`} aria-pressed={params.focus}
           onClick={() => onParamChange("focus", !params.focus)}
-          title="Focus: only the last 40 bars of labels, only directional ones, and hide any signal the loaded history shows losing. Off shows everything the density allows."
+          title="Focus: labels from the last 40 bars only, directional ones only, untouched zones within 3 ATR of price only. Signals that lost on the loaded history are hidden too, once they have 15+ trades."
         >
           ◎ {params.focus ? "FOCUS" : "SHOW ALL"}
         </button>

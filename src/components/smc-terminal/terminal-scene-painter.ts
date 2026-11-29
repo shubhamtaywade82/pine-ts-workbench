@@ -8,7 +8,7 @@ import { drawFormationLayers } from "./terminal-formation-painter";
 import { drawIndicatorLayers } from "./terminal-indicator-painter";
 import { drawOiStrip } from "./terminal-oi-painter";
 import { drawLiquidations } from "./terminal-liquidation-painter";
-import { buildFocusFilter } from "./terminal-focus";
+import { buildFocusFilter, type FocusFilter } from "./terminal-focus";
 
 interface SceneContext {
   c: CanvasRenderingContext2D;
@@ -67,13 +67,14 @@ function drawGrid(ctx: SceneContext, pstep: number, i0: number, i1: number, alph
   }
 }
 
-function drawFvgZones(ctx: SceneContext, state: SimulationState, floor: number, params: TerminalParams, theme: ThemeColors): void {
+function drawFvgZones(ctx: SceneContext, state: SimulationState, floor: number, params: TerminalParams, theme: ThemeColors, focus?: FocusFilter): void {
   if (!params.fvg) return;
   const { c, layout, viewport: v, bw } = ctx;
   for (const z of state.zones) {
     if (z.start > floor) continue;
     const isFilled = z.filled !== null && z.filled <= floor;
     if (isFilled && !params.filled) continue;
+    if (focus && (isFilled || !focus.isNear(z.lo, z.hi))) continue;
     const x0 = X(z.start, v, layout);
     const x1 = isFilled ? X(z.filled!, v, layout) + bw : layout.r;
     if (x1 < layout.x || x0 > layout.r) continue;
@@ -284,12 +285,12 @@ export function drawScene(
   // Focus draws at minimal density (fewest labels per layer) without the long anatomy notes.
   const p: TerminalParams = params.focus ? { ...params, density: 0, anatomy: false } : params;
   if (p.grid && p.gridAlpha > 0) drawGrid(ctx, pstep, i0, i1, p.gridAlpha);
-  drawFvgZones(ctx, state, floor, p, theme);
-  drawSmcLayers(ctx, state, floor, p, theme);
+  drawFvgZones(ctx, state, floor, p, theme, focus);
+  drawSmcLayers(ctx, state, floor, p, theme, focus);
   const hits = drawRails(ctx, state, floor, p, theme);
   if (p.vol && i1 >= i0) drawVolume(ctx, state, i0, i1, theme);
   drawCandles(ctx, state, i0, i1, p, theme);
-  if (p.flow && i1 >= i0) drawFlowLayers(ctx, state, floor, { i0, i1 }, theme, p.density);
+  if (p.flow && i1 >= i0) drawFlowLayers(ctx, state, floor, { i0, i1 }, theme, p.density, focus);
   if ((p.ma || p.indicators) && i1 >= i0) {
     drawIndicatorLayers(ctx, state, floor, { i0, i1 }, theme, { lines: p.ma, events: p.indicators, density: p.density, focus });
   }

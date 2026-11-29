@@ -3,6 +3,7 @@ import type { SimulationState } from "./terminal-simulation";
 import { rgba } from "./terminal-formatters";
 import { analyzeStructure } from "./terminal-smc";
 import { analyzeFlow, type FlowAnalysis, type FlowMark } from "./terminal-flow";
+import type { FocusFilter } from "./terminal-focus";
 
 interface FlowContext {
   c: CanvasRenderingContext2D;
@@ -102,7 +103,8 @@ function drawSegment(c: CanvasRenderingContext2D, x0: number, y0: number, x1: nu
   c.lineWidth = 1;
 }
 
-function drawCvd(ctx: FlowContext, flow: FlowAnalysis, state: SimulationState, i0: number, i1: number): void {
+function drawCvd(ctx: FlowContext, flow: FlowAnalysis, state: SimulationState, range: { i0: number; i1: number }, focus?: FocusFilter): void {
+  const { i0, i1 } = range;
   const { c, layout } = ctx;
   const yCvd = cvdScale(flow, i0, i1, ctx);
   if (!yCvd) return;
@@ -119,6 +121,7 @@ function drawCvd(ctx: FlowContext, flow: FlowAnalysis, state: SimulationState, i
   c.fillText("CVD", layout.x + 4, layout.b - layout.h * CVD_TOP_FRACTION - 6);
   for (const div of flow.divergences) {
     if (div.fromIdx < i0 || div.toIdx > last) continue;
+    if (focus && (div.toIdx < focus.fromIdx || !focus.allows("CVD DIV", div.dir === "bull" ? 1 : -1))) continue;
     const [xa, xb] = [xOf(div.fromIdx, ctx), xOf(div.toIdx, ctx)];
     const key = div.dir === "bull" ? "l" : "h";
     drawSegment(c, xa, yOf(state.bars[div.fromIdx][key], ctx), xb, yOf(state.bars[div.toIdx][key], ctx), PRICE_DIVERGENCE_COLOR);
@@ -130,7 +133,7 @@ function drawCvd(ctx: FlowContext, flow: FlowAnalysis, state: SimulationState, i
 
 /** Draws absorption/exhaustion marks, the CVD strip and CVD divergences for visible confirmed bars. */
 export function drawFlowLayers(
-  ctx: FlowContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, density: number,
+  ctx: FlowContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, density: number, focus?: FocusFilter,
 ): void {
   const flow = flowFor(state, Math.min(floor, state.bars.length));
   const { c } = ctx;
@@ -142,6 +145,6 @@ export function drawFlowLayers(
     if (mark.kind === "absorb") drawAbsorption(ctx, mark, theme, density);
     else drawExhaustion(ctx, mark, state, density);
   }
-  drawCvd(ctx, flow, state, range.i0, range.i1);
+  drawCvd(ctx, flow, state, range, focus);
   c.restore();
 }
