@@ -37,7 +37,7 @@ const DEFAULT_TF = 5;
 
 const DEF_PARAMS: TerminalParams = {
   zoom: 96, candle: "hollow", theme: "ion", rays: true, ladder: true, fvg: true, filled: false,
-  bos: true, ob: true, liq: true, pd: false, flow: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, bin: 0.05, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, raySpan: "birth", speed: 1, follow: true, sideW: 380, sideCollapsed: false,
+  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, ma: true, indicators: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, bin: 0.05, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, raySpan: "birth", speed: 1, follow: true, sideW: 380, sideCollapsed: false,
 };
 
 export function SmcTerminal(): React.JSX.Element {

@@ -2,7 +2,8 @@ import type { Bar } from "./terminal-types";
 import { collectSignals } from "./terminal-signal-stats";
 import type { Bias } from "./terminal-market-context";
 
-export type TriggerKind = "ABS" | "EXH" | "CVD DIV" | "BOS" | "CHoCH" | "SWEEP" | "BIAS FLIP" | "HTF ALIGN";
+// Candlestick pattern names (HAMMER, BULLISH HARAMI…) are triggers too; `string & {}` keeps the fixed names autocompleting.
+export type TriggerKind = "ABS" | "EXH" | "CVD DIV" | "BOS" | "CHoCH" | "SWEEP" | "BIAS FLIP" | "HTF ALIGN" | (string & {});
 
 export interface DetectedTrigger {
   kind: TriggerKind;

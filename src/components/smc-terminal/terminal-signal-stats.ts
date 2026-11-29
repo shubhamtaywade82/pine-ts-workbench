@@ -3,6 +3,9 @@ import { analyzeStructure, findSweeps } from "./terminal-smc";
 import { DISPLAY_OPTIONS } from "./terminal-smc-valid";
 import { analyzeFlow, detectDivergences, type FlowDir } from "./terminal-flow";
 import { computeMarketContext } from "./terminal-market-context";
+import { detectCandles } from "./terminal-candles";
+import { detectFormations } from "./terminal-formations";
+import { detectIndicatorEvents } from "./terminal-indicators";
 
 export const HORIZONS = [3, 6, 12, 24] as const;
 // Binance spot taker fee is 0.1% per side; ignoring it flatters every short-horizon signal.
@@ -69,6 +72,13 @@ export function collectSignals(bars: Bar[], count: number, includeBias: boolean 
   for (const sweep of findSweeps(confirmed, structure.swings, swingLen, Infinity)) {
     samples.push({ name: "SWEEP", dir: toDir(sweep.dir), idx: sweep.idx });
   }
+  // A pattern is knowable at the close of its last candle, the bar it is stamped on. Neutral shapes (doji, spinning top) have no side to test.
+  for (const d of detectCandles(bars, count)) if (d.dir !== "neutral") samples.push({ name: d.name, dir: d.dir === "bull" ? 1 : -1, idx: d.endIdx });
+  // A break is decided on the close of its bar; a breakout of a named formation is tested apart from a plain retest.
+  for (const f of detectFormations(bars, count)) {
+    for (const e of f.events) samples.push({ name: e.kind === "BREAKOUT" || e.kind === "BREAKDOWN" ? `${f.kind} BREAK` : e.kind, dir: e.dir, idx: e.idx });
+  }
+  for (const e of detectIndicatorEvents(bars, count)) if (e.dir !== 0) samples.push({ name: e.kind, dir: e.dir, idx: e.idx });
   if (includeBias) samples.push(...biasSignals(bars, count));
   return samples.filter((s) => s.idx < count);
 }

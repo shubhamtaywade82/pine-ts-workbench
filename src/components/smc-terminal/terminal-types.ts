@@ -27,6 +27,11 @@ export const LEGEND_ITEMS: ReadonlyArray<{ mark: string; name: string; meaning: 
   { mark: "━", name: "BOS / CHoCH", meaning: "structure break / trend change", color: "var(--text)" },
   { mark: "▣", name: "OB", meaning: "order block: last candle before a move", color: "var(--violet)" },
   { mark: "═", name: "EQH / EQL", meaning: "equal highs/lows: stops pool here", color: "var(--amber)" },
+  { mark: "▲", name: "PATTERN", meaning: "named candle pattern; dashed box = formation", color: "var(--bid)" },
+  { mark: "◢", name: "FORMATION", meaning: "triangle / wedge / range / double top, with break & target", color: "var(--cyan)" },
+  { mark: "〰", name: "EMA / VWAP", meaning: "cyan EMA 9, violet EMA 21, amber dashed session VWAP", color: "var(--cyan)" },
+  { mark: "⚑", name: "EVENTS", meaning: "EMA/VWAP cross, RSI divergence, squeeze & break", color: "var(--muted)" },
+  { mark: "?", name: "forming", meaning: "pattern on the open candle, may vanish", color: "var(--muted)" },
   { mark: "◎", name: "ABS", meaning: "absorption: heavy trading, price stuck", color: "var(--bid)" },
   { mark: "⬚", name: "EXH", meaning: "exhaustion: push fading, volume dying", color: "var(--ask)" },
   { mark: "↗", name: "CVD div", meaning: "price and buy/sell flow disagree", color: "var(--lime)" },
@@ -102,6 +107,16 @@ export interface TerminalParams {
   pd: boolean;
   /** Absorption/exhaustion marks, CVD strip and CVD divergences. */
   flow: boolean;
+  /** Named candlestick patterns (hammer, harami, soldiers…) on the chart. */
+  candles: boolean;
+  /** The measured reason under the newest pattern labels, e.g. "LOWER WICK 5.2x BODY". */
+  anatomy: boolean;
+  /** Triangles, wedges, ranges and double tops/bottoms, with breakouts, retests and targets. */
+  formations: boolean;
+  /** EMA 9/21 and session VWAP lines. */
+  ma: boolean;
+  /** Indicator events: EMA/VWAP crosses, RSI divergence, Bollinger squeeze and its break. */
+  indicators: boolean;
   pulled: boolean;
   bin: number;
   rayScale: number;

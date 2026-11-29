@@ -1,6 +1,7 @@
 import { NORMAL, type MarketEvent, type PlotLayout, type TerminalParams, type ThemeColors, type ViewportState } from "./terminal-types";
 import { type SimulationState, binTicks, clamp, lerp } from "./terminal-simulation";
 import { drawTradePlan } from "./terminal-plan-painter";
+import { drawFormingCandleLabel } from "./terminal-candle-painter";
 import { drawRoundRect, fmtP, fmtS, fmtT, rgba, tickDecimals } from "./terminal-formatters";
 
 interface FormingBar {
@@ -317,6 +318,7 @@ export function drawOverlay(
   if (params.pulled) drawPulledGhosts(c, state.events, floor, state.playhead, maxLadderSize, layout, viewport, params.ladderW);
   drawFlashes(c, flashes, now, layout, viewport, bw, theme);
   drawFormingCandle(c, fv, layout, viewport, bw, params, theme);
+  if (params.candles) drawFormingCandleLabel({ c, layout, viewport, bw }, state, theme, { density: params.density, anatomy: params.anatomy });
 
   const y = Y(fv.cur, viewport, layout);
   if (y > layout.y && y < layout.b) {
