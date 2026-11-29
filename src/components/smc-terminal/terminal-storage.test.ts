@@ -12,7 +12,7 @@ const store = new Map<string, string>();
 
 const defaults: PersistedTerminal = {
   params: { zoom: 96, grid: true, gridAlpha: 0.3, theme: "ion" } as TerminalParams,
-  tf: 5, symbol: "SOLUSDT", isSoundOn: true, isLiveFeed: true,
+  tf: 5, symbol: "SOLUSDT", venue: "spot", isSoundOn: true, isLiveFeed: true,
 };
 
 describe("terminal storage", () => {

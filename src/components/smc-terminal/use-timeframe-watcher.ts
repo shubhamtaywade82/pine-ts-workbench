@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchHistoricalBars, type ChartInterval } from "@/lib/public-binance-feed";
+import type { ChartInterval } from "@/lib/public-binance-feed";
+import { VENUE_FEEDS, type Venue } from "./terminal-venue";
 import type { Bar } from "./terminal-types";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { alignmentOf } from "./terminal-context-badge";
@@ -47,6 +48,7 @@ interface Feed {
 
 interface Inputs {
   symbol: string;
+  venue: Venue;
   /** The chart's own timeframe: the live feed owns its triggers, so the watcher never emits them twice. */
   activeInterval?: ChartInterval;
   settings: WatchSettings;
@@ -65,7 +67,7 @@ const yieldToBrowser = (): Promise<void> => new Promise((resolve) => setTimeout(
  * timeframe only just after one of its bars closes (1m often, 4h a few times a day), fetches a handful of bars after
  * the first load, and works through due timeframes one at a time, yielding to the browser in between.
  */
-export function useTimeframeWatcher({ symbol, activeInterval, settings, onFeed }: Inputs): { rows: MtfRow[]; status: Partial<Record<ChartInterval, PollStatus>> } {
+export function useTimeframeWatcher({ symbol, venue, activeInterval, settings, onFeed }: Inputs): { rows: MtfRow[]; status: Partial<Record<ChartInterval, PollStatus>> } {
   const [rows, setRows] = useState<MtfRow[]>([]);
   const [status, setStatus] = useState<Partial<Record<ChartInterval, PollStatus>>>({});
   const latest = useRef({ activeInterval, settings, onFeed });
@@ -85,7 +87,7 @@ export function useTimeframeWatcher({ symbol, activeInterval, settings, onFeed }
     async function pollOne(interval: ChartInterval, feed: Feed): Promise<void> {
       feed.isBusy = true;
       try {
-        const raw = await fetchHistoricalBars(symbol, interval, feed.closed.length ? RECENT_BARS : HISTORY_BARS);
+        const raw = await VENUE_FEEDS[venue].fetchBars(symbol, interval, feed.closed.length ? RECENT_BARS : HISTORY_BARS);
         if (isDisposed) return;
         feed.closed = mergeClosedBars(feed.closed, convertBars(raw));
         const previousT = feed.state.lastProcessedT;
@@ -139,7 +141,7 @@ export function useTimeframeWatcher({ symbol, activeInterval, settings, onFeed }
     document.addEventListener("visibilitychange", onVisible);
     timer = setTimeout(() => void run(), START_DELAY_MS);
     return () => { isDisposed = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); };
-  }, [symbol]);
+  }, [symbol, venue]);
 
   return { rows, status };
 }

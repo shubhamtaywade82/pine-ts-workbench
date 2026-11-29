@@ -5,6 +5,7 @@ import { autoBookStep, binOptions, median, type SimulationState } from "./termin
 import { TerminalDomPanel, TerminalOrderBook } from "./terminal-dom-panel";
 import type { MarketContext } from "./terminal-market-context";
 import type { MtfRow } from "./use-multi-timeframe-bias";
+import type { Venue } from "./terminal-venue";
 import { TerminalSignalPanel } from "./terminal-signal-panel";
 import { TerminalPlanPanel } from "./terminal-plan-panel";
 import { TerminalAiPanel } from "./terminal-ai-panel";
@@ -22,6 +23,9 @@ interface TerminalSidebarProps {
   insights: AutoInsights;
   activeInterval?: string;
   symbol: string;
+  venue: Venue;
+  /** Symbol as the journal keys it (".P" for perpetuals). */
+  journalSymbol: string;
   isLiveFeed: boolean;
   isOpen: boolean;
   onClose: () => void;
@@ -198,7 +202,7 @@ function LiquidityTape({ state, floor }: { state: SimulationState; floor: number
 }
 
 export function TerminalSidebar({
-  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
+  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, venue, journalSymbol, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
 }: TerminalSidebarProps): React.JSX.Element {
   const [tab, setTab] = useState<"book" | "split" | "levels" | "signals" | "plan" | "ai">("book");
   const [filter, setFilter] = useState<LevelFilter>("all");
@@ -225,9 +229,9 @@ export function TerminalSidebar({
           </button>
         ))}
       </div>
-      {tab === "ai" && <TerminalAiPanel state={state} symbol={symbol} curPrice={curPrice} context={context} mtf={mtf} insights={insights} />}
+      {tab === "ai" && <TerminalAiPanel state={state} symbol={journalSymbol} curPrice={curPrice} context={context} mtf={mtf} insights={insights} />}
       {tab === "plan" && <TerminalPlanPanel state={state} curPrice={curPrice} context={context} mtf={mtf} onFocusPrice={onFocusPrice} onPlanChange={onPlanChange} />}
-      {tab === "signals" && <TerminalSignalPanel state={state} symbol={symbol} isLive={isLiveFeed} />}
+      {tab === "signals" && <TerminalSignalPanel state={state} symbol={symbol} venue={venue} isLive={isLiveFeed} />}
       {(tab === "split" || tab === "levels") && (
         <>
           <TerminalSidebarTools filter={filter} search={search} sort={sort} onFilter={setFilter} onSearch={setSearch} onSort={setSort} />

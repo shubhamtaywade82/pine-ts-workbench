@@ -156,4 +156,12 @@ describe("LocalOrderBook futures sequencing (pu)", () => {
     late.push(ev(120, 130, 110));
     expect(late.applySnapshot(snap, 1000)).toBe("snapshot-too-old");
   });
+
+  test("syncs when every buffered event is older than the snapshot, then needs the next event to span it", () => {
+    const book = new LocalOrderBook();
+    book.push(ev(60, 70, 50));
+    book.push(ev(71, 80, 70));
+    expect(book.applySnapshot(snap, 1000)).toBe("synced");
+    expect(book.push(ev(95, 110, 80))).toBe("applied");
+  });
 });

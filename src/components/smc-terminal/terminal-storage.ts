@@ -7,6 +7,7 @@ export interface PersistedTerminal {
   params: TerminalParams;
   tf: number;
   symbol: string;
+  venue: "spot" | "perp";
   isSoundOn: boolean;
   isLiveFeed: boolean;
 }
@@ -30,6 +31,7 @@ export function loadTerminalState(defaults: PersistedTerminal): PersistedTermina
     return {
       params: mergeParams(defaults.params, saved.params),
       tf: typeof saved.tf === "number" && saved.tf in TF_MS ? saved.tf : defaults.tf,
+      venue: saved.venue === "perp" ? "perp" : defaults.venue,
       symbol: TERMINAL_SYMBOLS.some((s) => s.ticker === saved.symbol) ? (saved.symbol as string) : defaults.symbol,
       isSoundOn: typeof saved.isSoundOn === "boolean" ? saved.isSoundOn : defaults.isSoundOn,
       isLiveFeed: typeof saved.isLiveFeed === "boolean" ? saved.isLiveFeed : defaults.isLiveFeed,

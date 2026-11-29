@@ -1,5 +1,6 @@
 import type { DepthSnapshot, DepthUpdate } from "./order-book";
 import type { BinanceTrade } from "./public-binance-feed";
+import type { BinanceAggTrade } from "./binance-perp-feed";
 
 // Socket frames arrive as untyped JSON, and the book/candle code assumes the
 // documented field shapes; these guards are the single boundary that proves
@@ -47,5 +48,13 @@ export const isBinanceTrade = (value: unknown): value is BinanceTrade => {
   const frame = value as Partial<BinanceTrade>;
   if (frame.e !== "trade" || !isInteger(frame.t) || !isFiniteNumber(frame.T)) return false;
   if (typeof frame.m !== "boolean") return false;
+  return isPositiveText(frame.p) && isPositiveText(frame.q);
+};
+
+/** Aggregate trade frame (`e === "aggTrade"`): integer id, positive price/qty strings, finite time, boolean maker flag. */
+export const isBinanceAggTrade = (value: unknown): value is BinanceAggTrade => {
+  if (typeof value !== "object" || value === null) return false;
+  const frame = value as Partial<BinanceAggTrade>;
+  if (frame.e !== "aggTrade" || !isInteger(frame.a) || !isFiniteNumber(frame.T) || typeof frame.m !== "boolean") return false;
   return isPositiveText(frame.p) && isPositiveText(frame.q);
 };

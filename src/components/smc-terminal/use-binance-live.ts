@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  fetchHistoricalBars, fetchTickSize, openMarketStream, type ChartInterval, type FeedBar,
+  fetchHistoricalBars, type ChartInterval, type FeedBar,
 } from "@/lib/public-binance-feed";
 import { subscribeBook, subscribeDepthWalls, type BookSubscription, type WallsSubscription } from "@/lib/depth-feed-browser";
 import { wallOptionsFor, type BookView, type Wall, type WallFrame } from "@/lib/depth-walls";
 import { LevelActivity, type ActivityLevel, type LevelFlow } from "@/lib/level-activity";
 import { SECOND_TF, type Bar, type MarketEvent } from "./terminal-types";
+import { VENUE_FEEDS, type Venue } from "./terminal-venue";
 import { buildIntraBarPath } from "./terminal-simulation";
 
 export type LiveStatus = "connecting" | "live" | "reconnecting" | "failed";
@@ -103,7 +104,7 @@ export function diffWalls(tracked: Map<string, TrackedWall>, frame: WallFrame): 
 }
 
 export function useBinanceLive(
-  symbol: string,
+  { symbol, venue }: { symbol: string; venue: Venue },
   timeframe: number,
   isLiveMode: boolean,
   callbacks: LiveFeedCallbacks,
@@ -134,6 +135,7 @@ export function useBinanceLive(
       retryTimer = setTimeout(() => setAttempt((n) => n + 1), delay);
     };
     setStatus("connecting");
+    const feed = VENUE_FEEDS[venue];
     const interval = TF_TO_INTERVAL[timeframe] || "5m";
     let bookSub: BookSubscription | undefined;
     let wallsSub: WallsSubscription | undefined;
@@ -147,10 +149,10 @@ export function useBinanceLive(
       wallsSub = subscribeDepthWalls(symbol, wallOptionsFor(BOOK_WINDOW_PCT, 0, MAX_TRACKED_WALLS), (update) => {
         if (isDisposed || update.frame === undefined) return;
         for (const event of diffWalls(trackedWalls, update.frame)) cbRef.current.onTapeEvent(event);
-      });
+      }, venue);
       bookSub = subscribeBook(symbol, BOOK_WINDOW_PCT, (state) => {
         latest = state.status === "live" ? state.book : undefined;
-      });
+      }, venue);
       flushTimer = setInterval(() => {
         if (isDisposed || latest === undefined) return;
         const bids = levelsOf(latest, "bid", tick);
@@ -165,8 +167,8 @@ export function useBinanceLive(
     const loadInitialData = async () => {
       try {
         const [rawBars, tickSize] = await Promise.all([
-          fetchHistoricalBars(symbol, interval, HISTORY_BARS),
-          fetchTickSize(symbol),
+          feed.fetchBars(symbol, interval, HISTORY_BARS),
+          feed.fetchTick(symbol),
         ]);
         if (isDisposed) return;
         tick = tickSize;
@@ -181,7 +183,7 @@ export function useBinanceLive(
 
     void loadInitialData();
 
-    const closeStream = openMarketStream(symbol, interval, {
+    const closeStream = feed.openStream(symbol, interval, {
       onOpen: () => { failuresRef.current = 0; setStatus("live"); },
       onClose: () => scheduleRetry("reconnecting"),
       onKline: (kline) => {
@@ -212,7 +214,7 @@ export function useBinanceLive(
       wallsSub?.unsubscribe();
       closeStream();
     };
-  }, [symbol, timeframe, isLiveMode, attempt]);
+  }, [symbol, venue, timeframe, isLiveMode, attempt]);
 
   return { status, retryNow: () => { failuresRef.current = 0; setAttempt((n) => n + 1); } };
 }

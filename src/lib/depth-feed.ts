@@ -37,6 +37,10 @@ export interface DepthFeedDeps {
     },
   ) => () => void;
   readonly fetchSnapshot: (symbol: BinanceSymbol, limit: number) => Promise<DepthSnapshot>;
+  /** Combined-stream base URL; spot by default. Futures depth lives under a different host and route. */
+  readonly streamUrl?: string;
+  /** Levels per side to request; spot allows 5000, futures 1000. */
+  readonly snapshotLimit?: number;
   readonly onApplied?: (event: DepthUpdate) => void;
   // Omitted when the hole is inside a snapshot apply: the book has already discarded the buffer.
   readonly onGap?: (event?: DepthUpdate) => void;
@@ -97,6 +101,10 @@ export class DepthFeed {
     private readonly deps: DepthFeedDeps,
   ) {}
 
+  private get snapshotLimit(): number {
+    return this.deps.snapshotLimit ?? SNAPSHOT_LIMIT;
+  }
+
   public get isStopped(): boolean {
     return this.stopped;
   }
@@ -142,7 +150,7 @@ export class DepthFeed {
     this.cancelRetry?.();
     this.cancelRetry = undefined;
     this.closeSocket = this.deps.openSocket(
-      `${DEPTH_STREAM_URL}?streams=${this.symbol.toLowerCase()}@depth@100ms`,
+      `${this.deps.streamUrl ?? DEPTH_STREAM_URL}?streams=${this.symbol.toLowerCase()}@depth@100ms`,
       {
         // Events buffer from here, so a snapshot taken now can be continued by them.
         onOpen: () => { if (generation === this.generation) this.fetchSnapshot(); },
@@ -186,7 +194,7 @@ export class DepthFeed {
     this.noteResyncFetch();
     this.snapshotInFlight = true;
     const generation = this.generation;
-    this.deps.fetchSnapshot(this.symbol, SNAPSHOT_LIMIT).then(
+    this.deps.fetchSnapshot(this.symbol, this.snapshotLimit).then(
       (snapshot) => this.onSnapshot(generation, snapshot),
       (error: unknown) => this.onSnapshotError(generation, error),
     );
@@ -198,7 +206,7 @@ export class DepthFeed {
   private onSnapshot(generation: number, snapshot: DepthSnapshot): void {
     if (generation !== this.generation) return;
     this.snapshotInFlight = false;
-    const result = this.book.applySnapshot(snapshot, SNAPSHOT_LIMIT);
+    const result = this.book.applySnapshot(snapshot, this.snapshotLimit);
     if (result === "gap") {
       this.gapCount += 1;
       this.deps.onGap?.();

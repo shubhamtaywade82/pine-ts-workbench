@@ -2,7 +2,8 @@
 
 import type { BinanceSymbol } from "./public-binance-feed";
 import { closeQuietly, quoteAssetOf, releaseSocket } from "./public-binance-feed";
-import { BINANCE_REST_URL } from "./binance-endpoints";
+import { BINANCE_FUTURES_PUBLIC_WS_URL, BINANCE_REST_URL } from "./binance-endpoints";
+import { fetchPerpDepthSnapshot, PERP_SNAPSHOT_LIMIT } from "./binance-perp-feed";
 import { isDepthSnapshot, isDepthUpdate } from "./binance-payloads";
 import type { WallOptions } from "./depth-walls";
 import type { DepthSnapshot, DepthUpdate } from "./order-book";
@@ -65,13 +66,20 @@ const browserDeps: DepthFeedDeps = {
   fetchSnapshot,
 };
 
-const sharedFeeds = new Map<BinanceSymbol, DepthFeed>();
+export type BookMarket = "spot" | "perp";
 
-const feedFor = (symbol: BinanceSymbol): DepthFeed => {
-  const existing = sharedFeeds.get(symbol);
+const perpDeps: DepthFeedDeps = {
+  ...browserDeps, fetchSnapshot: fetchPerpDepthSnapshot, streamUrl: `${BINANCE_FUTURES_PUBLIC_WS_URL}/stream`, snapshotLimit: PERP_SNAPSHOT_LIMIT,
+};
+
+const sharedFeeds = new Map<string, DepthFeed>();
+
+const feedFor = (symbol: BinanceSymbol, market: BookMarket = "spot"): DepthFeed => {
+  const key = `${market}:${symbol}`;
+  const existing = sharedFeeds.get(key);
   if (existing !== undefined && !existing.isStopped) return existing;
-  const feed = new DepthFeed(symbol, browserDeps);
-  sharedFeeds.set(symbol, feed);
+  const feed = new DepthFeed(symbol, market === "perp" ? perpDeps : browserDeps);
+  sharedFeeds.set(key, feed);
   return feed;
 };
 
@@ -86,8 +94,9 @@ export const subscribeDepthWalls = (
   symbol: BinanceSymbol,
   options: WallOptions,
   listener: (update: DepthWallsUpdate) => void,
+  market: BookMarket = "spot",
 ): WallsSubscription => {
-  const feed = feedFor(symbol);
+  const feed = feedFor(symbol, market);
   const observer = new WallObserver(options, quoteAssetOf(symbol), browserDeps.now, listener);
   feed.setWindow(observer, options.windowPct);
   const unsubscribeFeed = feed.subscribe((state) => observer.receive(state));
@@ -132,4 +141,5 @@ export const subscribeBook = (
   symbol: BinanceSymbol,
   windowPct: number | undefined,
   listener: (state: DepthFeedState) => void,
-): BookSubscription => bindDepthFeed(feedFor(symbol), windowPct, listener);
+  market: BookMarket = "spot",
+): BookSubscription => bindDepthFeed(feedFor(symbol, market), windowPct, listener);

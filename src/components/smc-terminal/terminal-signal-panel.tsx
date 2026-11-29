@@ -4,6 +4,7 @@ import styles from "./smc-terminal.module.css";
 import type { SimulationState } from "./terminal-simulation";
 import type { Bar } from "./terminal-types";
 import { TF_TO_INTERVAL, convertBars } from "./use-binance-live";
+import { VENUE_FEEDS, type Venue } from "./terminal-venue";
 import {
   HORIZONS, MIN_SAMPLES, ROUND_TRIP_COST_BPS, evaluateSignals, verdictOf, type SignalStat, type SignalVerdict,
 } from "./terminal-signal-stats";
@@ -28,11 +29,11 @@ function SignalRow({ stat }: { stat: SignalStat }): React.JSX.Element {
 }
 
 /** Back-tests every signal the chart draws on the loaded history, against the same trade taken on every bar. */
-export function TerminalSignalPanel({ state, symbol, isLive }: { state: SimulationState; symbol: string; isLive: boolean }): React.JSX.Element {
+export function TerminalSignalPanel({ state, symbol, venue, isLive }: { state: SimulationState; symbol: string; venue: Venue; isLive: boolean }): React.JSX.Element {
   const [horizon, setHorizon] = useState<number>(6);
   const [deep, setDeep] = useState<{ bars: Bar[] | null; status: "idle" | "loading" | "error" }>({ bars: null, status: "idle" });
   // Deeper history belongs to one symbol and timeframe, so switching either discards it.
-  useEffect(() => setDeep({ bars: null, status: "idle" }), [symbol, state.tf]);
+  useEffect(() => setDeep({ bars: null, status: "idle" }), [symbol, venue, state.tf]);
   const bars = deep.bars ?? state.bars;
   const count = deep.bars ? deep.bars.length - 1 : Math.floor(state.playhead);
   const stats = useMemo(() => evaluateSignals(bars, count, horizon), [bars, count, horizon]);
@@ -41,7 +42,7 @@ export function TerminalSignalPanel({ state, symbol, isLive }: { state: Simulati
     const interval = TF_TO_INTERVAL[state.tf];
     if (!interval) return;
     setDeep({ bars: null, status: "loading" });
-    fetchDeepHistoryBars(symbol, interval, DEEP_BARS)
+    fetchDeepHistoryBars(symbol, interval, DEEP_BARS, VENUE_FEEDS[venue].fetchBars)
       .then((raw) => setDeep({ bars: convertBars(raw), status: "idle" }))
       .catch(() => setDeep({ bars: null, status: "error" }));
   };

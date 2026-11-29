@@ -113,9 +113,10 @@ export class LocalOrderBook {
    */
   public applySnapshot(snapshot: DepthSnapshot, requestedLimit: number, stored?: BookCoverage): SnapshotResult {
     const first = this.buffer[0];
-    // Futures: older buffered events are dropped as stale, so judge by the first one that reaches the snapshot.
+    // Futures: buffered events older than the snapshot are dropped as stale, so judge by the first one that reaches it.
+    // None reaching it is fine: the snapshot is newer than the buffer and the next live event must span it.
     const futuresFirst = first?.pu !== undefined ? this.buffer.find((e) => e.u >= snapshot.lastUpdateId) : undefined;
-    const tooOld = first?.pu !== undefined ? futuresFirst === undefined || futuresFirst.U > snapshot.lastUpdateId : first !== undefined && snapshot.lastUpdateId + 1 < first.U;
+    const tooOld = first?.pu !== undefined ? futuresFirst !== undefined && futuresFirst.U > snapshot.lastUpdateId : first !== undefined && snapshot.lastUpdateId + 1 < first.U;
     if (tooOld) return "snapshot-too-old";
 
     this.bids.clear();

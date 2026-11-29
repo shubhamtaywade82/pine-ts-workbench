@@ -41,7 +41,7 @@ export function snapshotProblem(body: unknown): string | undefined {
   const snapshot = (body as { snapshot?: unknown }).snapshot;
   if (typeof snapshot !== "object" || snapshot === null) return "Missing snapshot.";
   const symbol = (snapshot as { symbol?: unknown }).symbol;
-  if (typeof symbol !== "string" || !/^[A-Z0-9]{3,20}$/.test(symbol)) return "Snapshot symbol is invalid.";
+  if (typeof symbol !== "string" || !/^[A-Z0-9]{3,20}(\.P)?$/.test(symbol)) return "Snapshot symbol is invalid.";
   if (JSON.stringify(snapshot).length > MAX_SNAPSHOT_CHARS) return "Snapshot is too large.";
   return undefined;
 }

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./smc-terminal.module.css";
 import {
+  SECOND_TF,
   DEFAULT_SYMBOL, LEGEND_ITEMS, TERMINAL_SYMBOLS, TF_MS, THEMES, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
   type ThemeColors, type ToastItem, type ViewportState,
 } from "./terminal-types";
@@ -24,6 +25,7 @@ import { TerminalSidebar } from "./terminal-sidebar";
 import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
 import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
+import { scopeSymbol, type Venue } from "./terminal-venue";
 import type { WatchFeed } from "./use-timeframe-watcher";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
@@ -49,6 +51,8 @@ export function SmcTerminal(): React.JSX.Element {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLiveFeed, setIsLiveFeed] = useState(true);
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
+  const [venue, setVenue] = useState<Venue>("spot");
+  const journalSymbol = scopeSymbol(symbol, venue);
   const symbolName = TERMINAL_SYMBOLS.find((s) => s.ticker === symbol)?.displayName ?? symbol;
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [hover, setHover] = useState<{ px: number; py: number } | null>(null);
@@ -68,11 +72,11 @@ export function SmcTerminal(): React.JSX.Element {
   const [watchSettings, setWatchSettings] = useState<WatchSettings>(DEFAULT_WATCH_SETTINGS);
   useEffect(() => setWatchSettings(loadWatchSettings(window.localStorage)), []);
   const watcher = useTimeframeWatcher({
-    symbol, activeInterval: TF_TO_INTERVAL[ui.tf], settings: watchSettings, onFeed: (feed) => ingestRef.current(feed, ui.sim.tick),
+    symbol, venue, activeInterval: TF_TO_INTERVAL[ui.tf], settings: watchSettings, onFeed: (feed) => ingestRef.current(feed, ui.sim.tick),
   });
   const mtfRows = watcher.rows;
   const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
-  const insights = useAutoInsights({ symbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
+  const insights = useAutoInsights({ symbol: journalSymbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
   ingestRef.current = insights.ingest;
   const updateWatch = useCallback((patch: Partial<WatchSettings>) => {
     setWatchSettings((current) => { const next = { ...current, ...patch }; saveWatchSettings(window.localStorage, next); return next; });
@@ -98,7 +102,7 @@ export function SmcTerminal(): React.JSX.Element {
 
   // Restored after mount, not in the initial state, so server and first client render still match.
   useEffect(() => {
-    const saved = loadTerminalState({ params: DEF_PARAMS, tf: DEFAULT_TF, symbol: DEFAULT_SYMBOL, isSoundOn: true, isLiveFeed: true });
+    const saved = loadTerminalState({ params: DEF_PARAMS, tf: DEFAULT_TF, symbol: DEFAULT_SYMBOL, venue: "spot", isSoundOn: true, isLiveFeed: true });
     // Follow is session state: restoring "off" after a drag would leave the chart stuck while live candles scroll away.
     followRef.current = true;
     setParams({ ...saved.params, follow: true });
@@ -106,6 +110,7 @@ export function SmcTerminal(): React.JSX.Element {
     setSoundMuted(!saved.isSoundOn);
     setIsLiveFeed(saved.isLiveFeed);
     setSymbol(saved.symbol);
+    setVenue(saved.venue);
     viewportRef.current.tVisible = saved.params.zoom;
     viewportRef.current.visible = saved.params.zoom;
     simRef.current = buildSession(0, saved.tf);
@@ -114,8 +119,8 @@ export function SmcTerminal(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    if (isRestored) saveTerminalState({ params, tf: ui.tf, symbol, isSoundOn, isLiveFeed });
-  }, [isRestored, params, ui.tf, symbol, isSoundOn, isLiveFeed]);
+    if (isRestored) saveTerminalState({ params, tf: ui.tf, symbol, venue, isSoundOn, isLiveFeed });
+  }, [isRestored, params, ui.tf, symbol, venue, isSoundOn, isLiveFeed]);
 
   // The render loop reads follow synchronously: waiting for React to commit it let one more frame snap a drag back to the live edge.
   const followRef = useRef(true);
@@ -245,7 +250,7 @@ export function SmcTerminal(): React.JSX.Element {
     setUi(makeUiState(sim));
   }, []);
 
-  const { status: liveStatus, retryNow } = useBinanceLive(symbol, ui.tf, isLiveFeed, {
+  const { status: liveStatus, retryNow } = useBinanceLive({ symbol, venue }, ui.tf, isLiveFeed, {
     onHistoricalLoaded: handleHistorical, onBook: handleBook, onLiveTrade: handleTrade, onLiveKline: handleKline, onTapeEvent: handleTape,
   });
 
@@ -342,7 +347,7 @@ export function SmcTerminal(): React.JSX.Element {
   return (
     <div className={styles.terminalContainer}>
       <TerminalHeader
-        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} context={marketContext} currentTime={ui.currentTime}
+        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} venue={venue} context={marketContext} currentTime={ui.currentTime}
         isSoundOn={isSoundOn} isHalted={isHalted} isLiveFeed={isLiveFeed} liveStatus={liveStatus} onRetry={retryNow}
         levelCount={ui.sim.bigsSnap[Math.floor(ui.playhead)]?.length ?? 0}
         onSymbolChange={(next) => {
@@ -351,6 +356,16 @@ export function SmcTerminal(): React.JSX.Element {
           flashesRef.current = [];
           setUi(makeUiState(simRef.current));
           setSymbol(next);
+        }}
+        onVenueChange={(next) => {
+          if (next === venue) return;
+          // Perpetuals have no 1-second candles; fall back to 1m rather than requesting an interval that does not exist.
+          const tf = next === "perp" && ui.tf === SECOND_TF ? 1 : ui.tf;
+          simRef.current = buildSession(ui.seedIdx, tf);
+          flashesRef.current = [];
+          setUi(makeUiState(simRef.current));
+          setVenue(next);
+          addToast(next === "perp" ? "Binance USDⓈ-M perpetual" : "Binance spot", "ok");
         }}
         onTimeframeChange={(tf) => {
           simRef.current.tf = tf;
@@ -402,7 +417,7 @@ export function SmcTerminal(): React.JSX.Element {
           />
           {isHalted && <div className={styles.banner}>⏻ KILL SWITCH ENGAGED — ENGINE HALTED</div>}
           {hover && hoveredLabel && (
-            <LabelTooltip hover={hover} labels={hitsRef.current.labels} journal={insights.journal} scope={{ symbol, tf: ui.tf }} bars={ui.sim.bars} count={closedBars} maxLeft={dimsRef.current.w - 280} />
+            <LabelTooltip hover={hover} labels={hitsRef.current.labels} journal={insights.journal} scope={{ symbol: journalSymbol, tf: ui.tf }} bars={ui.sim.bars} count={closedBars} maxLeft={dimsRef.current.w - 280} />
           )}
           {rayInfo && hover && (
             <div className={styles.tooltip} style={{ left: Math.min(hover.px + 14, dimsRef.current.w - 240), top: Math.max(10, hover.py - 60) }}>
@@ -421,7 +436,7 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}

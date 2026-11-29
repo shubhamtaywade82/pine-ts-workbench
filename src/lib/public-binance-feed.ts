@@ -98,7 +98,7 @@ const KLINES_URL = `${BINANCE_REST_URL}/api/v3/klines`;
 const MAX_KLINES_LIMIT = 1000;
 
 /** Binance kline row: [openTime, open, high, low, close, volume, closeTime, ...], numbers as strings. */
-type KlineRow = [number, string, string, string, string, string, number, ...unknown[]];
+export type KlineRow = [number, string, string, string, string, string, number, ...unknown[]];
 
 /**
  * Fetches up to `limit` candles, oldest first: the latest ones, or with
@@ -118,7 +118,11 @@ export const fetchHistoricalBars = async (
   if (!res.ok) {
     throw new Error(`Binance klines ${symbol} ${interval} failed with ${res.status}: ${await res.text()}`);
   }
-  const rows = (await res.json()) as KlineRow[];
+  return klineRowsToBars((await res.json()) as KlineRow[]);
+};
+
+/** Spot and USDⓈ-M futures return klines in the same row layout. */
+export const klineRowsToBars = (rows: KlineRow[]): FeedBar[] => {
   const now = Date.now();
   return rows.map((row) => ({
     time: row[0],
@@ -157,12 +161,13 @@ export const fetchDeepHistoryBars = async (
   symbol: BinanceSymbol,
   interval: ChartInterval,
   totalBars: number,
+  fetchPage: typeof fetchHistoricalBars = fetchHistoricalBars,
 ): Promise<Bar[]> => {
   const collected: Bar[] = [];
   let endTime: number | undefined;
   while (collected.length < totalBars) {
     const remaining = totalBars - collected.length;
-    const page = await fetchHistoricalBars(symbol, interval, Math.min(remaining, MAX_KLINES_LIMIT), endTime);
+    const page = await fetchPage(symbol, interval, Math.min(remaining, MAX_KLINES_LIMIT), endTime);
     if (page.length === 0) break;
     // The page is oldest-first and ends at (or just before) the previous page's
     // oldest candle; prepend it and continue backwards.

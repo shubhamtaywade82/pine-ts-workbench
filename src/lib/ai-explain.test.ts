@@ -15,6 +15,7 @@ describe("AI explain helpers", () => {
     expect(snapshotProblem({ snapshot: { symbol: "sol usdt; rm" } })).toBeDefined();
     expect(snapshotProblem({ snapshot: { symbol: "SOLUSDT", pad: "x".repeat(25_000) } })).toBeDefined();
     expect(snapshotProblem({ snapshot: { symbol: "SOLUSDT" } })).toBeUndefined();
+    expect(snapshotProblem({ snapshot: { symbol: "SOLUSDT.P" } })).toBeUndefined();
   });
 
   it("reads text and the final token counts from Ollama lines", () => {

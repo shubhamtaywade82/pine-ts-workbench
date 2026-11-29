@@ -5,6 +5,7 @@ import { fmtP, fmtT, fmtTf } from "./terminal-formatters";
 import type { LiveStatus } from "./use-binance-live";
 import type { MarketContext } from "./terminal-market-context";
 import { ContextBadge } from "./terminal-context-badge";
+import type { Venue } from "./terminal-venue";
 import { SECOND_TF, TERMINAL_SYMBOLS } from "./terminal-types";
 
 const LIVE_STATUS_LABEL: Record<LiveStatus, string> = {
@@ -14,7 +15,7 @@ const LIVE_STATUS_LABEL: Record<LiveStatus, string> = {
   failed: "⚠ OFFLINE · RETRY",
 };
 
-function SymbolPicker({ symbol, onChange }: { symbol: string; onChange: (symbol: string) => void }): React.JSX.Element {
+function SymbolPicker({ symbol, venue, onChange }: { symbol: string; venue: Venue; onChange: (symbol: string) => void }): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const current = TERMINAL_SYMBOLS.find((s) => s.ticker === symbol);
@@ -41,7 +42,7 @@ function SymbolPicker({ symbol, onChange }: { symbol: string; onChange: (symbol:
                 onClick={() => { onChange(s.ticker); setIsOpen(false); }}>
                 <span className={styles.symCoin}>{s.ticker.replace("USDT", "").slice(0, 3)}</span>
                 <span className={styles.symName}>{s.displayName}</span>
-                <span className={styles.symTag}>SPOT</span>
+                <span className={styles.symTag}>{venue === "perp" ? "PERP" : "SPOT"}</span>
                 <span className={styles.symCheck}>{s.ticker === symbol ? "✓" : ""}</span>
               </button>
             </li>
@@ -49,6 +50,21 @@ function SymbolPicker({ symbol, onChange }: { symbol: string; onChange: (symbol:
         </ul>
       )}
     </div>
+  );
+}
+
+/** Binance spot or USDⓈ-M perpetual for the same pair. Switching starts a fresh session on the other market. */
+function VenueToggle({ venue, onChange }: { venue: Venue; onChange: (venue: Venue) => void }): React.JSX.Element {
+  return (
+    <span className={styles.venueToggle} role="group" aria-label="Market">
+      <span className={styles.venueLabel}>BINANCE</span>
+      {(["spot", "perp"] as const).map((v) => (
+        <button key={v} type="button" className={v === venue ? styles.venueOn : ""} aria-pressed={v === venue} onClick={() => onChange(v)}
+          title={v === "perp" ? "USDⓈ-M perpetual futures" : "Spot market"}>
+          {v.toUpperCase()}
+        </button>
+      ))}
+    </span>
   );
 }
 
@@ -60,6 +76,8 @@ interface TerminalHeaderProps {
   symbol: string;
   context?: MarketContext;
   onSymbolChange: (symbol: string) => void;
+  venue: Venue;
+  onVenueChange: (venue: Venue) => void;
   currentTime: number;
   isSoundOn: boolean;
   isHalted: boolean;
@@ -75,7 +93,7 @@ interface TerminalHeaderProps {
 }
 
 export function TerminalHeader({
-  curPrice, priceDecimals, openPrice, timeframe, symbol, context, onSymbolChange, currentTime, isSoundOn, isHalted,
+  curPrice, priceDecimals, openPrice, timeframe, symbol, venue, onVenueChange, context, onSymbolChange, currentTime, isSoundOn, isHalted,
   isLiveFeed, liveStatus, onRetry, levelCount, onTimeframeChange,
   onToggleSound, onToggleKill, onToggleLiveFeed, onToggleSidebar,
 }: TerminalHeaderProps): React.JSX.Element {
@@ -100,8 +118,8 @@ export function TerminalHeader({
       </div>
       <div className={styles.vsep} />
       <div className={styles.sym}>
-        <SymbolPicker symbol={symbol} onChange={onSymbolChange} />
-        <span className={styles.exch}>BINANCE SPOT</span>
+        <SymbolPicker symbol={symbol} venue={venue} onChange={onSymbolChange} />
+        <VenueToggle venue={venue} onChange={onVenueChange} />
         <ContextBadge context={context} />
         <span className={`${styles.hdrPrice} ${isUp ? styles.up : styles.dn}`}>{fmtP(curPrice, priceDecimals)}</span>
         <span className={`${styles.hdrDelta} ${isUp ? styles.deltaUp : styles.deltaDn}`}>
@@ -109,7 +127,7 @@ export function TerminalHeader({
         </span>
       </div>
       <div className={styles.tfs} role="tablist" aria-label="Timeframe">
-        {[SECOND_TF, 1, 5, 15, 60].map((tf) => (
+        {(venue === "perp" ? [1, 5, 15, 60] : [SECOND_TF, 1, 5, 15, 60]).map((tf) => (
           <button
             key={tf}
             type="button"

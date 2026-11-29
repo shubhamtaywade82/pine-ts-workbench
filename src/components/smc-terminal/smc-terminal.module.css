@@ -521,3 +521,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .insightItem[open] summary { background: var(--surface2); }
 
 .watchRow { display: grid; grid-template-columns: .6fr 1.6fr 1fr; gap: 6px; padding: 4px; font-size: 10px; border-bottom: 1px solid var(--line); }
+
+.venueToggle { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid rgba(143,123,255,.4); border-radius: 5px; font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: .1em; }
+.venueLabel { color: var(--violet); padding: 0 4px; }
+.venueToggle button { padding: 1px 5px; border-radius: 3px; border: none; background: none; color: var(--muted); font: inherit; letter-spacing: inherit; cursor: pointer; }
+.venueToggle button:hover { color: var(--text); }
+.venueToggle .venueOn { background: rgba(143,123,255,.25); color: var(--text); }
