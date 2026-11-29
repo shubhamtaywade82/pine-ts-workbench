@@ -8,6 +8,7 @@ import { drawFormationLayers } from "./terminal-formation-painter";
 import { drawIndicatorLayers } from "./terminal-indicator-painter";
 import { drawOiStrip } from "./terminal-oi-painter";
 import { drawLiquidations } from "./terminal-liquidation-painter";
+import { buildFocusFilter } from "./terminal-focus";
 
 interface SceneContext {
   c: CanvasRenderingContext2D;
@@ -278,21 +279,24 @@ export function drawScene(
   const range = viewport.maxP - viewport.minP;
   const pstep = niceAxisStep(range, state.tick);
   const ctx: SceneContext = { c, layout, viewport, bw, labels: [] };
+  const focus = params.focus ? buildFocusFilter(state.bars, Math.min(floor, state.bars.length)) : undefined;
 
-  if (params.grid && params.gridAlpha > 0) drawGrid(ctx, pstep, i0, i1, params.gridAlpha);
-  drawFvgZones(ctx, state, floor, params, theme);
-  drawSmcLayers(ctx, state, floor, params, theme);
-  const hits = drawRails(ctx, state, floor, params, theme);
-  if (params.vol && i1 >= i0) drawVolume(ctx, state, i0, i1, theme);
-  drawCandles(ctx, state, i0, i1, params, theme);
-  if (params.flow && i1 >= i0) drawFlowLayers(ctx, state, floor, { i0, i1 }, theme, params.density);
-  if ((params.ma || params.indicators) && i1 >= i0) {
-    drawIndicatorLayers(ctx, state, floor, { i0, i1 }, theme, { lines: params.ma, events: params.indicators, density: params.density });
+  // Focus draws at minimal density (fewest labels per layer) without the long anatomy notes.
+  const p: TerminalParams = params.focus ? { ...params, density: 0, anatomy: false } : params;
+  if (p.grid && p.gridAlpha > 0) drawGrid(ctx, pstep, i0, i1, p.gridAlpha);
+  drawFvgZones(ctx, state, floor, p, theme);
+  drawSmcLayers(ctx, state, floor, p, theme);
+  const hits = drawRails(ctx, state, floor, p, theme);
+  if (p.vol && i1 >= i0) drawVolume(ctx, state, i0, i1, theme);
+  drawCandles(ctx, state, i0, i1, p, theme);
+  if (p.flow && i1 >= i0) drawFlowLayers(ctx, state, floor, { i0, i1 }, theme, p.density);
+  if ((p.ma || p.indicators) && i1 >= i0) {
+    drawIndicatorLayers(ctx, state, floor, { i0, i1 }, theme, { lines: p.ma, events: p.indicators, density: p.density, focus });
   }
-  if (params.oi && state.oi && i1 >= i0) drawOiStrip(c, state.oi, { i0, i1 }, layout, viewport);
-  if (params.oi && state.liquidations && i1 >= i0) drawLiquidations(ctx, state.bars, state.liquidations, { i0, i1 }, theme);
-  if (params.formations && i1 >= i0) drawFormationLayers(ctx, state, floor, { i0, i1 }, theme, params.density);
-  if (params.candles && i1 >= i0) drawCandleLayers(ctx, state, floor, { i0, i1 }, theme, { density: params.density, anatomy: params.anatomy });
+  if (p.oi && state.oi && i1 >= i0) drawOiStrip(c, state.oi, { i0, i1 }, layout, viewport);
+  if (p.oi && state.liquidations && i1 >= i0) drawLiquidations(ctx, state.bars, state.liquidations, { i0, i1 }, theme);
+  if (p.formations && i1 >= i0) drawFormationLayers(ctx, state, floor, { i0, i1 }, theme, { density: p.density, focus });
+  if (p.candles && i1 >= i0) drawCandleLayers(ctx, state, floor, { i0, i1 }, theme, { density: p.density, anatomy: p.anatomy, focus });
 
   if (highlightPrice != null && highlightPrice >= viewport.minP && highlightPrice <= viewport.maxP) {
     const y = Math.round(Y(highlightPrice, viewport, layout)) + 0.5;

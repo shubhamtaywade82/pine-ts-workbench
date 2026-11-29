@@ -356,6 +356,8 @@ export interface UiState {
   sim: SimulationState;
 }
 
+const DAY_MS = 86_400_000;
+
 export function makeUiState(sim: SimulationState): UiState {
   const f = Math.floor(sim.playhead);
   const curBar = sim.bars[Math.min(f, sim.bars.length - 1)] || sim.bars[0] || {
@@ -363,7 +365,8 @@ export function makeUiState(sim: SimulationState): UiState {
   };
   const curPrice = curBar.c;
   return {
-    curPrice, openPrice: sim.bars[0]?.o ?? curPrice, tf: sim.tf,
+    // 24h change like an exchange ticker; the first loaded bar can be weeks old on higher timeframes.
+    curPrice, openPrice: sim.bars.find((b) => b.t >= curBar.t - DAY_MS)?.o ?? curPrice, tf: sim.tf,
     currentTime: curBar.t, playhead: sim.playhead, totalBars: sim.bars.length,
     seed: sim.seed, seedIdx: sim.seedIdx, curBar, sim: { ...sim },
   };

@@ -1,6 +1,7 @@
 import type { LabelHit, PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
 import type { SimulationState } from "./terminal-simulation";
 import { drawRoundRect, rgba } from "./terminal-formatters";
+import type { FocusFilter } from "./terminal-focus";
 import { detectIndicatorEvents, FAST_EMA, indicatorSeries, SLOW_EMA, type IndicatorEvent, type IndicatorSeries } from "./terminal-indicators";
 
 interface PaintContext {
@@ -95,7 +96,7 @@ function drawEvent(ctx: PaintContext, e: IndicatorEvent, bars: SimulationState["
 
 /** EMA 9/21 and session VWAP lines, plus the newest indicator events (crosses, RSI divergence, squeezes). */
 export function drawIndicatorLayers(
-  ctx: PaintContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, options: { lines: boolean; events: boolean; density: number },
+  ctx: PaintContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, options: { lines: boolean; events: boolean; density: number; focus?: FocusFilter },
 ): void {
   const { series, events } = analysisFor(state, Math.min(floor, state.bars.length));
   ctx.c.save();
@@ -105,7 +106,9 @@ export function drawIndicatorLayers(
     drawCurve(ctx, series.vwap, range, VWAP_COLOR, [5, 4]);
   }
   if (options.events) {
-    const visible = events.filter((e) => e.idx >= range.i0 && e.idx <= range.i1);
+    const { focus } = options;
+    const passesFocus = (e: IndicatorEvent): boolean => !focus || (e.dir !== 0 && e.idx >= focus.fromIdx && focus.allows(e.kind, e.dir));
+    const visible = events.filter((e) => e.idx >= range.i0 && e.idx <= range.i1 && passesFocus(e));
     for (const e of visible.slice(-MAX_EVENTS[Math.max(0, Math.min(2, options.density))])) drawEvent(ctx, e, state.bars, theme);
   }
   ctx.c.restore();

@@ -2,6 +2,7 @@ import type { Bar, LabelHit, PlotLayout, ThemeColors, ViewportState } from "./te
 import type { SimulationState } from "./terminal-simulation";
 import { drawRoundRect, rgba } from "./terminal-formatters";
 import { detectCandles, detectForming, type CandleDetection } from "./terminal-candles";
+import type { FocusFilter } from "./terminal-focus";
 
 interface PaintContext {
   c: CanvasRenderingContext2D;
@@ -128,11 +129,13 @@ function drawDetection(ctx: PaintContext, bars: Bar[], d: CandleDetection, theme
 
 /** Named candlestick patterns on visible closed candles, newest first, so the latest read always wins a crowded spot. */
 export function drawCandleLayers(
-  ctx: PaintContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, options: { density: number; anatomy: boolean },
+  ctx: PaintContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, options: { density: number; anatomy: boolean; focus?: FocusFilter },
 ): void {
   const all = candlesFor(state, Math.min(floor, state.bars.length));
-  const isNeutralShown = options.density >= 2;
-  const visible = all.filter((d) => d.endIdx >= range.i0 && d.startIdx <= range.i1 && (isNeutralShown || d.dir !== "neutral"));
+  const isNeutralShown = options.density >= 2 && !options.focus;
+  const passesFocus = (d: CandleDetection): boolean =>
+    !options.focus || (d.endIdx >= options.focus.fromIdx && d.dir !== "neutral" && options.focus.allows(d.name, d.dir === "bull" ? 1 : -1));
+  const visible = all.filter((d) => d.endIdx >= range.i0 && d.startIdx <= range.i1 && (isNeutralShown || d.dir !== "neutral") && passesFocus(d));
   const chosen = visible.slice(-MAX_LABELS[Math.max(0, Math.min(2, options.density))]).reverse();
   const taken: Rect[] = [];
   ctx.c.save();

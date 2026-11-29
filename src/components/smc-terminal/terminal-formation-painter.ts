@@ -3,6 +3,7 @@ import type { SimulationState } from "./terminal-simulation";
 import { drawRoundRect, fmtP, rgba, tickDecimals } from "./terminal-formatters";
 import { detectFormations, type Formation, type FormationEvent } from "./terminal-formations";
 import { lineAt } from "./terminal-formation-shapes";
+import type { FocusFilter } from "./terminal-focus";
 
 interface PaintContext {
   c: CanvasRenderingContext2D;
@@ -119,10 +120,20 @@ function drawFormation(ctx: PaintContext, f: Formation, theme: ThemeColors, deci
 }
 
 /** Triangles, wedges, ranges and double tops/bottoms on the visible chart, newest first, with their breaks and targets. */
-export function drawFormationLayers(ctx: PaintContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, density: number): void {
+export function drawFormationLayers(
+  ctx: PaintContext, state: SimulationState, floor: number, range: { i0: number; i1: number }, theme: ThemeColors, options: { density: number; focus?: FocusFilter },
+): void {
+  const { density, focus } = options;
   const all = formationsFor(state, Math.min(floor, state.bars.length));
-  const showResolved = density >= 2;
-  const visible = all.filter((f) => f.endIdx >= range.i0 && f.startIdx <= range.i1 && f.status !== "replaced" && (showResolved || f.status !== "expired"));
+  const showResolved = density >= 2 && !focus;
+  // Focus keeps live shapes and recent breaks whose kind has not been shown by history to lose.
+  const passesFocus = (f: Formation): boolean => {
+    if (!focus) return true;
+    if (f.endIdx < focus.fromIdx || f.status === "failed" || f.status === "expired") return false;
+    const brk = f.events.find((e) => e.kind === "BREAKOUT" || e.kind === "BREAKDOWN");
+    return !brk || focus.allows(`${f.kind} BREAK`, brk.dir);
+  };
+  const visible = all.filter((f) => f.endIdx >= range.i0 && f.startIdx <= range.i1 && f.status !== "replaced" && (showResolved || f.status !== "expired") && passesFocus(f));
   const chosen = visible.slice(-MAX_SHOWN[Math.max(0, Math.min(2, density))]);
   const decimals = tickDecimals(state.tick);
   ctx.c.save();

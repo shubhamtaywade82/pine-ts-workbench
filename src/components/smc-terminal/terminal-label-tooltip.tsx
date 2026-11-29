@@ -2,18 +2,8 @@ import React from "react";
 import styles from "./smc-terminal.module.css";
 import type { Bar, LabelHit } from "./terminal-types";
 import { trackRecord, type JournalEvent } from "./terminal-journal";
-import { evaluateSignals, verdictOf, type SignalStat } from "./terminal-signal-stats";
-
-const HISTORY_HORIZON = 6;
-let historyCache: { bars: Bar[]; count: number; stats: Map<string, SignalStat> } | undefined;
-
-/** Back-test of every signal over the loaded bars, computed once per closed bar and shared by all hovers. */
-function historyStats(bars: Bar[], count: number): Map<string, SignalStat> {
-  if (historyCache && historyCache.bars === bars && historyCache.count === count) return historyCache.stats;
-  const stats = new Map(evaluateSignals(bars, count, HISTORY_HORIZON).map((s) => [`${s.name}|${s.dir}`, s]));
-  historyCache = { bars, count, stats };
-  return stats;
-}
+import { verdictOf } from "./terminal-signal-stats";
+import { HISTORY_HORIZON, historyStats } from "./terminal-focus";
 
 interface Props {
   hover: { px: number; py: number };

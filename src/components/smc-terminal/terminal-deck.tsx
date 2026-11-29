@@ -154,6 +154,13 @@ export function TerminalDeck(props: TerminalDeckProps): React.JSX.Element {
         >
           {params.follow ? "⌖ FOLLOWING" : "⇥ BACK TO LATEST"}
         </button>
+        <button
+          type="button" className={`${styles.ctl} ${params.focus ? styles.ctlOn : ""}`} aria-pressed={params.focus}
+          onClick={() => onParamChange("focus", !params.focus)}
+          title="Focus: only the last 40 bars of labels, only directional ones, and hide any signal the loaded history shows losing. Off shows everything the density allows."
+        >
+          ◎ {params.focus ? "FOCUS" : "SHOW ALL"}
+        </button>
         <span className={styles.deckSpacer} />
         <button type="button" className={styles.ctl} onClick={onResetView} title="Reset zoom and view (R / double-click)">⟲ RESET VIEW</button>
         <button

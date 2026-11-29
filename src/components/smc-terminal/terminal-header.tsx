@@ -125,7 +125,7 @@ export function TerminalHeader({
         <VenueToggle venue={venue} onChange={onVenueChange} />
         <ContextBadge context={context} />
         <span className={`${styles.hdrPrice} ${isUp ? styles.up : styles.dn}`}>{fmtP(curPrice, priceDecimals)}</span>
-        <span className={`${styles.hdrDelta} ${isUp ? styles.deltaUp : styles.deltaDn}`}>
+        <span className={`${styles.hdrDelta} ${isUp ? styles.deltaUp : styles.deltaDn}`} title="Change over the last 24 hours">
           {isUp ? "+" : ""}{pct.toFixed(2)}%
         </span>
       </div>

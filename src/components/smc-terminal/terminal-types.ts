@@ -116,6 +116,8 @@ export interface TerminalParams {
   anatomy: boolean;
   /** Triangles, wedges, ranges and double tops/bottoms, with breakouts, retests and targets. */
   formations: boolean;
+  /** Focus mode: only recent, directional labels whose signal has not been shown by history to lose. */
+  focus: boolean;
   /** Perpetuals: open-interest strip and liquidation bubbles on the chart. */
   oi: boolean;
   /** EMA 9/21 and session VWAP lines. */

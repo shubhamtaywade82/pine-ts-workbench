@@ -1,0 +1,34 @@
+import type { Bar } from "./terminal-types";
+import { evaluateSignals, type SignalStat } from "./terminal-signal-stats";
+
+export const HISTORY_HORIZON = 6;
+// Only what happened recently is drawn in focus mode: older labels describe a market that has moved on.
+const FOCUS_BARS = 40;
+// A signal is hidden only once the loaded history clearly shows it doing worse than taking the same side at random.
+const MIN_TRADES_TO_HIDE = 15;
+
+let cache: { bars: Bar[]; count: number; stats: Map<string, SignalStat> } | undefined;
+
+/** Back-test of every signal over the loaded bars, computed once per closed bar and shared by the chart and tooltips. */
+export function historyStats(bars: Bar[], count: number): Map<string, SignalStat> {
+  if (cache && cache.bars === bars && cache.count === count) return cache.stats;
+  const stats = new Map(evaluateSignals(bars, count, HISTORY_HORIZON).map((s) => [`${s.name}|${s.dir}`, s]));
+  cache = { bars, count, stats };
+  return stats;
+}
+
+/** Whether a signal has earned its place on the chart, judged on the loaded history. Unknown signals are given the benefit of the doubt. */
+export const isEvidenceOk = (stat: SignalStat | undefined): boolean =>
+  !stat || stat.n < MIN_TRADES_TO_HIDE || stat.avgNetBps >= 0 || stat.hitPct > stat.baselineHitPct;
+
+export interface FocusFilter {
+  /** Labels ending before this bar are not drawn. */
+  fromIdx: number;
+  allows: (name: string, dir: 1 | -1) => boolean;
+}
+
+/** The filter focus mode applies to every label layer: recent, directional, and not shown by history to lose. */
+export function buildFocusFilter(bars: Bar[], count: number): FocusFilter {
+  const stats = historyStats(bars, count);
+  return { fromIdx: count - FOCUS_BARS, allows: (name, dir) => isEvidenceOk(stats.get(`${name}|${dir}`)) };
+}
