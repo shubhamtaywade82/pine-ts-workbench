@@ -1,8 +1,10 @@
-// Slow enough to follow by eye on a ~100 px ladder-to-candle trip.
-export const IN_MS = 700;
-export const BACK_MS = 450;
-export const TOTAL_FLOW_MS = IN_MS + BACK_MS;
+import type { FlowKind, FlowSeed } from "./flow-causes";
+
 export const MAX_PARTICLES = 40;
+// Slow enough to follow by eye on a ~100 px trip; a probe is a brief nudge, not an event.
+export const RUN_MS: Record<FlowKind, number> = { trade: 700, pull: 700, probe: 550 };
+// More than this many pulls alive at once smear into a blob that hides the candle.
+const MAX_PULLS = 4;
 
 const MIN_RADIUS_SCALE = 0.25;
 const MAX_RADIUS_SCALE = 2.5;
@@ -92,15 +94,16 @@ export class TradeFlowBatcher {
   }
 }
 
-export interface FlowParticle {
+export interface FlowParticle extends FlowSeed {
   readonly id: number;
-  readonly key: number;
-  readonly aggressor: FlowAggressor;
-  readonly quantity: number;
   readonly startedAt: number;
   readonly referenceQuantity?: number;
-  arrived?: boolean;
 }
+
+/** Sell prints hit bids; buy prints hit asks. */
+export const tradeSeed = (batch: TradeBatch): FlowSeed => ({
+  key: batch.key, kind: "trade", side: batch.aggressor === "buy" ? "ask" : "bid", quantity: batch.quantity,
+});
 
 export interface NextParticlesOptions {
   readonly now: number;
@@ -115,27 +118,30 @@ export const resetParticleIdCounter = (): void => {
   particleIdCounter = 0;
 };
 
+const isRepeat = (alive: readonly FlowParticle[], seed: FlowSeed): boolean =>
+  seed.kind !== "trade" && alive.some((p) => p.kind === seed.kind && p.key === seed.key);
+
+const pullsFull = (alive: readonly FlowParticle[], seed: FlowSeed): boolean =>
+  seed.kind === "pull" && alive.filter((p) => p.kind === "pull").length >= MAX_PULLS;
+
 export const nextParticles = (
   particles: readonly FlowParticle[],
-  batches: readonly TradeBatch[],
+  seeds: readonly FlowSeed[],
   options: NextParticlesOptions,
 ): FlowParticle[] => {
   const { now, maxParticles = MAX_PARTICLES, minQuantity } = options;
-  const alive = particles.filter((p) => now < p.startedAt + TOTAL_FLOW_MS);
-  const appended: FlowParticle[] = [];
-  for (const batch of batches) {
-    if (minQuantity !== undefined && batch.quantity < minQuantity) continue;
+  const alive = particles.filter((p) => now < p.startedAt + RUN_MS[p.kind]);
+  const combined = [...alive];
+  for (const seed of seeds) {
+    // A probe's size is the wall it leans on, not a trade, so only prints and pulls are noise-filtered.
+    const isNoise = seed.kind !== "probe" && minQuantity !== undefined && seed.quantity < minQuantity;
+    if (isNoise || isRepeat(combined, seed) || pullsFull(combined, seed)) continue;
     particleIdCounter = (particleIdCounter + 1) | 0;
-    appended.push({
-      id: particleIdCounter,
-      key: batch.key,
-      aggressor: batch.aggressor,
-      quantity: batch.quantity,
-      startedAt: now,
+    combined.push({
+      ...seed, id: particleIdCounter, startedAt: now,
       ...(options.referenceQuantity !== undefined ? { referenceQuantity: options.referenceQuantity } : {}),
     });
   }
-  const combined = [...alive, ...appended];
   return combined.length > maxParticles ? combined.slice(combined.length - maxParticles) : combined;
 };
 
@@ -146,7 +152,7 @@ export const easeProgress = (t: number): number => {
 };
 
 export interface ParticleFrame {
-  readonly phase: "in" | "back" | "done";
+  readonly phase: "run" | "done";
   readonly progress: number;
   readonly radiusScale: number;
 }
@@ -165,13 +171,9 @@ export const particleFrame = (
 ): ParticleFrame => {
   const elapsed = Math.max(0, now - particle.startedAt);
   const radiusScale = calculateRadiusScale(particle.quantity, referenceQuantity ?? particle.referenceQuantity);
-  if (elapsed < IN_MS) {
-    return { phase: "in", progress: easeProgress(elapsed / IN_MS), radiusScale };
-  }
-  if (elapsed < TOTAL_FLOW_MS) {
-    return { phase: "back", progress: easeProgress((elapsed - IN_MS) / BACK_MS), radiusScale };
-  }
-  return { phase: "done", progress: 1, radiusScale };
+  const duration = RUN_MS[particle.kind];
+  if (elapsed >= duration) return { phase: "done", progress: 1, radiusScale };
+  return { phase: "run", progress: easeProgress(elapsed / duration), radiusScale };
 };
 
 const SCALE_SAMPLES = 200;

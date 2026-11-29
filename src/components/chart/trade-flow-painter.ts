@@ -6,13 +6,15 @@ export const FLOW_BUY_COLOR = "#089981";
 export const FLOW_SELL_COLOR = "#f23645";
 const BASE_PARTICLE_RADIUS = 6;
 const MIN_PARTICLE_RADIUS = 3;
-const PULSE_LINE_WIDTH = 1.5;
+export const FLOW_PULL_COLOR = "#e6c200";
+export const FLOW_PROBE_COLOR = "#78a0ff";
+// Pulls and probes explain price but are not prints, so they stay lighter than a trade.
+const KIND_SIZE = { trade: 1, pull: 0.8, probe: 0.8 } as const;
 // A soft glow and a fading comet tail make a ~100 px trip readable at a glance.
 const GLOW_BLUR_PX = 8;
 const TRAIL_FRACTION = 0.45;
 const TRAIL_SEGMENTS = 8;
 const START_ALPHA = 0.6;
-const PULSE_FRACTION = 0.3;
 
 export interface FlowPoint { readonly x: number; readonly y: number }
 
@@ -41,7 +43,7 @@ export const prefersReducedMotion = (): boolean =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Point at t (0..1) on a quadratic curve from the ladder row to the candle's close. The control
+ * Point at t (0..1) on a quadratic curve between a ladder row and the candle's close. The control
  * point sits on the row's level halfway across, so flow leaves the row flat and bends into the
  * close instead of running along the row's price.
  */
@@ -72,37 +74,35 @@ const strokeAlong = (context: CanvasRenderingContext2D, path: FlowPath, span: { 
   }
 };
 
-const drawInParticle = (context: CanvasRenderingContext2D, path: FlowPath, color: string, frame: { progress: number; radiusScale: number }): void => {
-  const radius = Math.max(MIN_PARTICLE_RADIUS, BASE_PARTICLE_RADIUS * frame.radiusScale);
+const drawComet = (context: CanvasRenderingContext2D, path: FlowPath, style: { color: string; size: number }, frame: { progress: number; radiusScale: number }): void => {
+  const radius = Math.max(MIN_PARTICLE_RADIUS * style.size, BASE_PARTICLE_RADIUS * frame.radiusScale * style.size);
   const alpha = START_ALPHA + (1 - START_ALPHA) * frame.progress;
   const head = flowPoint(path, frame.progress);
   context.save();
-  strokeAlong(context, path, { from: Math.max(0, frame.progress - TRAIL_FRACTION), to: frame.progress }, { color, width: radius, alpha });
+  strokeAlong(context, path, { from: Math.max(0, frame.progress - TRAIL_FRACTION), to: frame.progress }, { color: style.color, width: radius, alpha });
   context.globalAlpha = alpha;
-  context.shadowColor = color;
+  context.shadowColor = style.color;
   context.shadowBlur = GLOW_BLUR_PX;
-  context.fillStyle = color;
+  context.fillStyle = style.color;
   context.beginPath();
   context.arc(head.x, head.y, radius, 0, Math.PI * 2);
   context.fill();
   context.restore();
 };
 
-const drawBackPulse = (context: CanvasRenderingContext2D, path: FlowPath, color: string, progress: number): void => {
-  // Same curve, travelled from the close back to the row the trade came from.
-  const reversed = { start: path.end, end: path.start };
-  context.save();
-  strokeAlong(context, reversed, { from: Math.max(0, progress - PULSE_FRACTION), to: progress }, {
-    color, width: PULSE_LINE_WIDTH, alpha: Math.max(0, 1 - progress),
-  });
-  context.restore();
+const colorOf = (particle: FlowParticle): string => {
+  if (particle.kind === "pull") return FLOW_PULL_COLOR;
+  if (particle.kind === "probe") return FLOW_PROBE_COLOR;
+  return particle.side === "ask" ? FLOW_BUY_COLOR : FLOW_SELL_COLOR;
 };
 
+/** Trades and pulls leave the ladder row for the candle; a probe leaves the candle for the row it leans on. */
 const pathFor = (particle: FlowParticle, geometry: FlowGeometry): FlowPath | null => {
   const rowY = geometry.rowY(particle.key);
   if (rowY === null) return null;
-  const ladderX = particle.aggressor === "buy" ? geometry.askX : geometry.bidX;
-  return { start: { x: ladderX, y: rowY }, end: { x: geometry.candle.x, y: geometry.candle.y ?? rowY } };
+  const row = { x: particle.side === "ask" ? geometry.askX : geometry.bidX, y: rowY };
+  const candle = { x: geometry.candle.x, y: geometry.candle.y ?? rowY };
+  return particle.kind === "probe" ? { start: candle, end: row } : { start: row, end: candle };
 };
 
 export const paintTradeFlow = (options: PaintFlowOptions): void => {
@@ -113,9 +113,7 @@ export const paintTradeFlow = (options: PaintFlowOptions): void => {
     if (path === null) continue;
     const frame = particleFrame(particle, now);
     if (frame.phase === "done") continue;
-    const color = particle.aggressor === "buy" ? FLOW_BUY_COLOR : FLOW_SELL_COLOR;
-    if (frame.phase === "in") drawInParticle(context, path, color, frame);
-    else drawBackPulse(context, path, color, frame.progress);
+    drawComet(context, path, { color: colorOf(particle), size: KIND_SIZE[particle.kind] }, frame);
   }
 };
 

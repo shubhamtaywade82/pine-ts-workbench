@@ -3,10 +3,11 @@ import type { CanvasRenderingTarget2D } from "fancy-canvas";
 import type { DepthStatus } from "@/lib/depth-feed";
 import type { BookCoverage } from "@/lib/order-book";
 import type { PriceBucket } from "@/lib/price-buckets";
+import { FlowCauses, type FlowSeed } from "@/lib/flow-causes";
 import type { FlowParticle, TradeBatch } from "@/lib/trade-flow";
-import { nextParticles, particleFrame } from "@/lib/trade-flow";
+import { nextParticles, particleFrame, tradeSeed } from "@/lib/trade-flow";
 import { drawLadderStatus, paintLadder, placedRows } from "./dom-ladder-painters";
-import { ANIMATION_TAU_MS, easeToward, LADDER, ladderPriceColumnX } from "./dom-ladder-layout";
+import { ANIMATION_TAU_MS, easeToward, flowCausesOf, LADDER, ladderPriceColumnX } from "./dom-ladder-layout";
 import { claimChartFrame } from "./frame-budget";
 import { createFlowGeometry, formingCloseY, paintTradeFlow, prefersReducedMotion } from "./trade-flow-painter";
 
@@ -80,6 +81,8 @@ export class DomLadderPrimitive implements ISeriesPrimitive<Time> {
   private buckets: DomLadderBuckets | undefined;
   private readonly rows = new Map<number, RowMotion>();
   private particles: FlowParticle[] = [];
+  private readonly causes = new FlowCauses();
+  private scale: { minQuantity?: number; referenceQuantity?: number } = {};
   private frame: number | null = null;
   private lastFrameAt = 0;
   private readonly view: IPrimitivePaneView = { renderer: () => this.renderer };
@@ -107,6 +110,9 @@ export class DomLadderPrimitive implements ISeriesPrimitive<Time> {
     this.buckets = next;
     if (next === undefined || next.status !== "live" || next.flowAnimation === false) {
       this.particles = [];
+      this.causes.reset();
+    } else {
+      this.addSeeds(this.causes.observe(flowCausesOf(next)));
     }
     if (next === undefined) {
       this.rows.clear();
@@ -125,14 +131,24 @@ export class DomLadderPrimitive implements ISeriesPrimitive<Time> {
   }
 
   public pushTrades(batches: readonly TradeBatch[], minQuantity?: number, referenceQuantity?: number): void {
-    if (batches.length === 0 || this.buckets?.status !== "live" || this.buckets.flowAnimation === false) return;
+    this.scale = { minQuantity, referenceQuantity };
+    this.addSeeds(batches.map(tradeSeed));
+  }
+
+  private addSeeds(seeds: readonly FlowSeed[]): void {
+    if (seeds.length === 0 || this.buckets?.status !== "live" || this.buckets.flowAnimation === false) return;
     if (prefersReducedMotion()) return;
-    this.particles = nextParticles(this.particles, batches, {
-      now: performance.now(),
-      minQuantity,
-      referenceQuantity,
-    });
+    const before = new Set(this.particles.map((p) => p.id));
+    this.particles = nextParticles(this.particles, seeds, { now: performance.now(), ...this.scale });
+    for (const p of this.particles) {
+      if (!before.has(p.id)) this.flashRow(p.key);
+    }
     if (this.particles.length > 0) this.startAnimation();
+  }
+
+  private flashRow(key: number): void {
+    const row = this.rows.get(key);
+    if (row !== undefined) row.alpha = 1;
   }
 
   private retarget(buckets: DomLadderBuckets): void {
@@ -233,14 +249,6 @@ export class DomLadderPrimitive implements ISeriesPrimitive<Time> {
   }
 
   private advanceParticles(now: number): void {
-    for (const p of this.particles) {
-      if (particleFrame(p, now).phase !== "in" && !p.arrived) {
-        // Trigger row flash when particle arrives at the candle and heads back to the ladder
-        p.arrived = true;
-        const row = this.rows.get(p.key);
-        if (row !== undefined) row.alpha = 1;
-      }
-    }
     this.particles = this.particles.filter((p) => particleFrame(p, now).phase !== "done");
   }
 

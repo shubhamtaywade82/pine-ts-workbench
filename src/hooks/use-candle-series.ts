@@ -26,7 +26,6 @@ export const SMOOTHING_TAU_MS = 120;
 const SETTLE_EPSILON = 1e-7;
 const COUNTDOWN_REFRESH_MS = 1_000;
 const INITIAL_VISIBLE_BARS = 150;
-const INITIAL_RIGHT_OFFSET_BARS = 10;
 
 interface Ohlc { open: number; high: number; low: number; close: number }
 
@@ -166,7 +165,7 @@ export function useCandleSeries(
       keptViewRef.current = null;
       if (kept !== null) { timeScale.setVisibleLogicalRange(kept); return; }
       const lastIndex = nextBars.length - 1;
-      timeScale.setVisibleLogicalRange({ from: lastIndex - INITIAL_VISIBLE_BARS, to: lastIndex + INITIAL_RIGHT_OFFSET_BARS });
+      timeScale.setVisibleLogicalRange({ from: lastIndex - INITIAL_VISIBLE_BARS, to: lastIndex });
       return;
     }
     const shift = nextBars.findIndex((b) => b.time === previousFirst.time);

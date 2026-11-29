@@ -138,7 +138,7 @@ describe("trade flow geometry and primitive integration", () => {
     expect(primitive["particles"]).toHaveLength(0);
   });
 
-  test("paintTradeFlow draws in-phase and back-phase particles", () => {
+  test("paintTradeFlow draws trade, pull and probe particles", () => {
     const calls: string[] = [];
     const ctx = {
       save: () => calls.push("save"),
@@ -153,8 +153,9 @@ describe("trade flow geometry and primitive integration", () => {
     } as unknown as CanvasRenderingContext2D;
 
     const particles = [
-      { id: 1, key: 1, aggressor: "buy" as const, quantity: 10, startedAt: 1000 },
-      { id: 2, key: 2, aggressor: "sell" as const, quantity: 20, startedAt: 500 },
+      { id: 1, key: 1, kind: "trade" as const, side: "ask" as const, quantity: 10, startedAt: 1000 },
+      { id: 2, key: 2, kind: "pull" as const, side: "bid" as const, quantity: 20, startedAt: 800 },
+      { id: 3, key: 2, kind: "probe" as const, side: "bid" as const, quantity: 20, startedAt: 900 },
     ];
     const geometry = {
       rowY: (key: number) => (key === 1 ? 100 : 200),

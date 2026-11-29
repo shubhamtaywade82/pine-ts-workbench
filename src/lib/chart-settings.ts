@@ -178,10 +178,10 @@ export const toPriceScaleOptions = ({ scales, canvas }: ChartSettings): DeepPart
 // LWC's default bar spacing; converts the user's "Right: N bars" into the pixel offset below.
 const DEFAULT_BAR_PX = 6;
 // Room right of the forming candle: a compact wall pill (~100 px) or the right-pinned DOM ladder
-// (bid bars + price + ask bars + activity = 72 + 64 + 72 + 96 = 304) plus a ~64 px gap so the
-// candles keep clear of it and trade flow has a visible trip.
+// (bar + price + activity = 72 + 64 + 96 = 232) plus a ~48 px gap so the candles keep clear of
+// it and trade flow has a visible trip. Initial view adds no extra bars: this offset is the gap.
 const WALL_PILL_RESERVE_PX = 110;
-const DOM_LADDER_RESERVE_PX = 370;
+const DOM_LADDER_RESERVE_PX = 280;
 
 /**
  * Right margin in pixels. LWC's `rightOffset` is in bars, so the gap collapses when zoomed

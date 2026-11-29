@@ -1,4 +1,5 @@
 import type { BookCoverage } from "@/lib/order-book";
+import { FLOW_PROBE_COLOR } from "./trade-flow-painter";
 import {
   activityLabel,
   compactQuantity,
@@ -112,6 +113,7 @@ const drawHeading = (paint: LadderPaint): void => {
     { text: "buyers waiting · bought", color: BID_COLOR },
     { text: "sellers waiting · sold", color: SOLD_COLOR },
     { text: "pulled", color: PULLED_COLOR },
+    { text: "price leaning", color: FLOW_PROBE_COLOR },
   ];
   let cursor = x;
   for (const part of parts) {

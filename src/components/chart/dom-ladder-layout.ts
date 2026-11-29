@@ -1,3 +1,4 @@
+import type { CauseInput } from "@/lib/flow-causes";
 export const LADDER = { priceWidth: 64, barMax: 72, activityWidth: 96 } as const;
 export const ANIMATION_TAU_MS = 150;
 
@@ -101,4 +102,27 @@ export const activityLabel = (flow: { bought: number; sold: number; pulled: numb
   }
   if (best === undefined) return undefined;
   return { tone: best.tone, text: `${compactQuantity(best.qty)} ${best.tone}` };
+};
+
+interface CauseSnapshot {
+  readonly bids: readonly { readonly key: number; readonly quantity: number; readonly priceFrom: number; readonly priceTo: number }[];
+  readonly asks: readonly { readonly key: number; readonly quantity: number; readonly priceFrom: number; readonly priceTo: number }[];
+  readonly activity?: readonly { readonly key: number; readonly pulled: number }[];
+  readonly lastPrice?: number;
+  readonly bucketLabel?: string;
+}
+
+/** Ladder state as `FlowCauses` reads it: the close's row key, pulled size per row, and resting size. */
+export const flowCausesOf = (snapshot: CauseSnapshot): CauseInput => {
+  const sample = snapshot.bids[0] ?? snapshot.asks[0];
+  const step = sample === undefined ? 0 : sample.priceTo - sample.priceFrom;
+  return {
+    bucketLabel: snapshot.bucketLabel,
+    lastPrice: snapshot.lastPrice,
+    // The epsilon keeps a price exactly on a row edge from rounding into the row below.
+    closeKey: snapshot.lastPrice === undefined || !(step > 0) ? undefined : Math.floor(snapshot.lastPrice / step + 1e-9),
+    pulled: new Map((snapshot.activity ?? []).filter((flow) => flow.pulled > 0).map((flow) => [flow.key, flow.pulled])),
+    bids: snapshot.bids,
+    asks: snapshot.asks,
+  };
 };
