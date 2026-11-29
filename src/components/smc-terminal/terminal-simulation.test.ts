@@ -145,6 +145,8 @@ describe("SMC Terminal Formatters", () => {
     expect(fmtS(500)).toBe("500");
     expect(fmtS(1250)).toBe("1.3k");
     expect(fmtS(12400)).toBe("12.4k");
+    expect(fmtS(12.46)).toBe("12.5");
+    expect(fmtS(0.0031)).toBe("0.003");
   });
 
   it("formats timestamps into HH:MM", () => {

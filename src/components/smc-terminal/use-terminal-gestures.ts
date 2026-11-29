@@ -19,6 +19,12 @@ export function useTerminalGestures({
 }: GesturesParams) {
   const dragRef = useRef<{ x: number; center: number } | null>(null);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{ distance: number; visible: number } | null>(null);
+
+  const fingerDistance = (): number => {
+    const [a, b] = [...pointersRef.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+  };
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     initAudio();
@@ -27,6 +33,9 @@ export function useTerminalGestures({
     pointersRef.current.set(e.pointerId, { x: e.nativeEvent.offsetX, y: e.nativeEvent.offsetY });
     if (pointersRef.current.size === 1) {
       dragRef.current = { x: e.nativeEvent.offsetX, center: viewportRef.current.tCenter };
+    } else if (pointersRef.current.size === 2) {
+      dragRef.current = null;
+      pinchRef.current = { distance: fingerDistance(), visible: viewportRef.current.tVisible };
     }
   };
 
@@ -34,6 +43,13 @@ export function useTerminalGestures({
     const v = viewportRef.current;
     const { w, axisW } = dimsRef.current;
     const bw = (w - axisW - 12) / v.visible;
+    if (pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, { x: e.nativeEvent.offsetX, y: e.nativeEvent.offsetY });
+    if (pinchRef.current && pointersRef.current.size === 2) {
+      v.tVisible = clamp(pinchRef.current.visible * pinchRef.current.distance / fingerDistance(), 40, 240);
+      onParamChange("zoom", Math.round(v.tVisible));
+      onParamChange("follow", false);
+      return;
+    }
     if (dragRef.current) {
       const dx = e.nativeEvent.offsetX - dragRef.current.x;
       if (Math.abs(dx) > 3) onParamChange("follow", false);
@@ -46,6 +62,7 @@ export function useTerminalGestures({
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
     if (pointersRef.current.size === 0) dragRef.current = null;
   };
 

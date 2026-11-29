@@ -31,7 +31,7 @@ function SymbolPicker({ symbol, onChange }: { symbol: string; onChange: (symbol:
                 onClick={() => { onChange(s.ticker); setIsOpen(false); }}>
                 <span className={styles.symCoin}>{s.ticker.replace("USDT", "").slice(0, 3)}</span>
                 <span className={styles.symName}>{s.displayName}</span>
-                <span className={styles.symTag}>PERP</span>
+                <span className={styles.symTag}>SPOT</span>
                 <span className={styles.symCheck}>{s.ticker === symbol ? "✓" : ""}</span>
               </button>
             </li>
@@ -89,7 +89,7 @@ export function TerminalHeader({
       <div className={styles.vsep} />
       <div className={styles.sym}>
         <SymbolPicker symbol={symbol} onChange={onSymbolChange} />
-        <span className={styles.exch}>BINANCE PERP</span>
+        <span className={styles.exch}>BINANCE SPOT</span>
         <span className={`${styles.hdrPrice} ${isUp ? styles.up : styles.dn}`}>{fmtP(curPrice, priceDecimals)}</span>
         <span className={`${styles.hdrDelta} ${isUp ? styles.deltaUp : styles.deltaDn}`}>
           {isUp ? "+" : ""}{pct.toFixed(2)}%

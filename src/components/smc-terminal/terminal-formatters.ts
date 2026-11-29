@@ -4,8 +4,13 @@ export const tickDecimals = (tick: number): number =>
 
 export const fmtP = (p: number, decimals = 2): string => p.toFixed(decimals);
 
-export const fmtS = (s: number): string =>
-  s >= 1000 ? (s / 1000).toFixed(1) + "k" : Math.round(s) + "";
+/** Compact size; sub-unit sizes keep decimals because a BTC level is often 0.003, not 0. */
+export const fmtS = (s: number): string => {
+  if (s >= 1000) return (s / 1000).toFixed(1) + "k";
+  if (s >= 100) return Math.round(s) + "";
+  if (s >= 1) return s.toFixed(1);
+  return s.toFixed(3);
+};
 
 export const fmtT = (t: number): string => {
   const d = new Date(t);

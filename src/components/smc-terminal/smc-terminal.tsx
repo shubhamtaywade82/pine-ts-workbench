@@ -139,6 +139,12 @@ export function SmcTerminal(): React.JSX.Element {
   const handleHistorical = useCallback((bars: Bar[], tick: number) => {
     const sim = simRef.current;
     sim.tick = tick;
+    // Anything left from the simulator or the previous symbol is priced on another grid and would render as garbage.
+    sim.book = new Map();
+    sim.bigs = new Map();
+    sim.snaps = [];
+    sim.bigsSnap = [];
+    sim.events = [];
     sim.bars = bars;
     sim.playhead = bars.length - 1;
     sim.zones = computeAllFvgZones(bars, tick);
@@ -277,6 +283,7 @@ export function SmcTerminal(): React.JSX.Element {
       if (/INPUT|SELECT|TEXTAREA/.test((e.target as HTMLElement)?.tagName)) return;
       initAudio();
       const k = e.key.toLowerCase();
+      if (isLiveFeed && (k === " " || k.startsWith("arrow"))) return;
       if (k === " ") { e.preventDefault(); setIsPlaying((p) => !p); }
       else if (k === "arrowright") { e.preventDefault(); simRef.current.playhead = Math.floor(simRef.current.playhead) + 1.999; setUi(makeUiState(simRef.current)); }
       else if (k === "arrowleft") { e.preventDefault(); simRef.current.playhead = Math.max(10, Math.floor(simRef.current.playhead) - 0.001); setUi(makeUiState(simRef.current)); }
@@ -287,7 +294,7 @@ export function SmcTerminal(): React.JSX.Element {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [params.follow, onParamChange, resetView]);
+  }, [params.follow, isLiveFeed, onParamChange, resetView]);
 
   const onExportPng = () => { exportCanvasAsPng(sceneRef.current, overlayRef.current, symbol, ui.tf, ui.seed); addToast("Frame exported as PNG", "ok"); };
   const hitRay = findHoveredRay(hover, rayHitsRef.current);

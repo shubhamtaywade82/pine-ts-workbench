@@ -451,3 +451,20 @@
   }
   .sidebarOpen { transform: none; }
 }
+
+@media (max-width: 640px) {
+  .header { gap: 9px; padding: 8px 10px; }
+  .clock, .badgeDry, .exch, .brand span, .legend { display: none; }
+  .hdrPrice { font-size: 14px; }
+  .ohlc { font-size: 9px; gap: 6px; }
+  .deck { bottom: 30px; }
+  .deckPanel { bottom: 76px; }
+}
+
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminalContainer, .terminalContainer *, .terminalContainer::before { animation: none !important; transition: none !important; }
+}
