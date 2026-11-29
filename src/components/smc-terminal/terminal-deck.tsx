@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import styles from "./smc-terminal.module.css";
+import { binOptions } from "./terminal-simulation";
+import { fmtP, tickDecimals } from "./terminal-formatters";
 import type { CandleStyle, RaySpan, TerminalParams, ThemeName } from "./terminal-types";
 
 interface TerminalDeckProps {
@@ -8,6 +10,7 @@ interface TerminalDeckProps {
   playhead: number;
   totalBars: number;
   seed: number;
+  tick: number;
   onTogglePlay: () => void;
   onStep: () => void;
   onScrub: (val: number) => void;
@@ -58,7 +61,7 @@ function PanelGroup({ label, children }: { label: string; children: React.ReactN
 
 type ParamChange = TerminalDeckProps["onParamChange"];
 
-function SettingsPanel({ params, seed, onParamChange, onReseed, onResetView, onExportPng }: Pick<TerminalDeckProps, "params" | "seed" | "onReseed" | "onResetView" | "onExportPng"> & { onParamChange: ParamChange }): React.JSX.Element {
+function SettingsPanel({ params, seed, tick, onParamChange, onReseed, onResetView, onExportPng }: Pick<TerminalDeckProps, "params" | "seed" | "tick" | "onReseed" | "onResetView" | "onExportPng"> & { onParamChange: ParamChange }): React.JSX.Element {
   return (
     <div className={styles.deckPanel} aria-label="Chart settings">
       <PanelGroup label="LAYERS">
@@ -87,9 +90,7 @@ function SettingsPanel({ params, seed, onParamChange, onReseed, onResetView, onE
       </PanelGroup>
       <PanelGroup label="ENGINE">
         <select className={styles.sortSel} value={params.bin} onChange={(e) => onParamChange("bin", Number(e.target.value))}>
-          <option value="0.05">bin 0.05</option>
-          <option value="0.1">bin 0.10</option>
-          <option value="0.25">bin 0.25</option>
+          {binOptions(tick).map((step) => <option key={step} value={step}>bin {fmtP(step, tickDecimals(tick))}</option>)}
         </select>
         <select className={styles.sortSel} value={params.raySpan} onChange={(e) => onParamChange("raySpan", e.target.value as RaySpan)}>
           <option value="birth">Rails: birth</option>

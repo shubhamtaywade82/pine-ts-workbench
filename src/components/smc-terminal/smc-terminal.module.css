@@ -178,6 +178,14 @@
   padding: 4px 2px; color: var(--muted);
 }
 
+.tapeText { flex: 1; color: var(--text); font-style: normal; }
+.tapeText em { font-style: normal; color: var(--muted); }
+.tapeTime { color: var(--faint); font-size: 9px; }
+.tapeWall { width: 12px; text-align: center; font-weight: 600; color: var(--violet); }
+.tapePull { width: 12px; text-align: center; font-weight: 600; color: var(--amber); }
+.tapeHeld { width: 12px; text-align: center; font-weight: 600; color: var(--lime); }
+.tapeBrk { width: 12px; text-align: center; font-weight: 600; color: var(--ask); }
+
 .tabBar {
   display: flex;
   background: var(--bg0);

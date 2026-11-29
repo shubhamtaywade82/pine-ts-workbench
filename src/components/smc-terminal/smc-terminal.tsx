@@ -168,7 +168,7 @@ export function SmcTerminal(): React.JSX.Element {
 
   const handleTape = useCallback((event: Omit<MarketEvent, "bar">) => {
     const sim = simRef.current;
-    sim.events.push({ ...event, bar: Math.max(0, sim.bars.length - 1) });
+    sim.events.push({ ...event, bar: Math.max(0, sim.bars.length - 1), at: Date.now() });
     if (sim.events.length > 250) sim.events.splice(0, sim.events.length - 150);
   }, []);
 
@@ -346,7 +346,7 @@ export function SmcTerminal(): React.JSX.Element {
       </main>
 
       <TerminalDeck
-        params={params} isPlaying={isPlaying} playhead={ui.playhead} totalBars={ui.totalBars} seed={ui.seed}
+        params={params} isPlaying={isPlaying} playhead={ui.playhead} totalBars={ui.totalBars} seed={ui.seed} tick={ui.sim.tick}
         onTogglePlay={() => { if (isHalted) { addToast("Engine halted", "danger"); return; } setIsPlaying((p) => !p); }}
         onStep={() => { setIsPlaying(false); simRef.current.playhead = Math.floor(simRef.current.playhead) + 1.999; setUi(makeUiState(simRef.current)); }}
         onScrub={(v) => { ensureBars(simRef.current, v + 2); simRef.current.playhead = v + 0.999; restoreSnapshot(simRef.current, v); setUi(makeUiState(simRef.current)); }}

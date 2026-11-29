@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import styles from "./smc-terminal.module.css";
 import { NORMAL, type LevelFilter, type MarketEvent, type SortOption } from "./terminal-types";
-import type { SimulationState } from "./terminal-simulation";
+import { binOptions, type SimulationState } from "./terminal-simulation";
 import { TerminalDomPanel, TerminalOrderBook } from "./terminal-dom-panel";
 import { fmtAge, fmtP as fmtPrice, fmtS, fmtT, tickDecimals } from "./terminal-formatters";
 
@@ -201,6 +201,36 @@ function TerminalSidebarLevels({
   );
 }
 
+const TAPE_ROWS = 24;
+const TAPE_ICONS: Record<MarketEvent["type"], { icon: string; verb: string; cls: string }> = {
+  wall: { icon: "▮", verb: "New wall", cls: styles.tapeWall },
+  pull: { icon: "✕", verb: "Pulled", cls: styles.tapePull },
+  held: { icon: "◎", verb: "Held", cls: styles.tapeHeld },
+  brk: { icon: "⚡", verb: "Broken", cls: styles.tapeBrk },
+};
+
+function LiquidityTape({ state, floor }: { state: SimulationState; floor: number }): React.JSX.Element {
+  const decimals = tickDecimals(state.tick);
+  const events = state.events.filter((e) => e.bar <= floor).slice(-TAPE_ROWS).reverse();
+  return (
+    <div className={styles.tapeList}>
+      <div className={styles.tapeHeader}>LIQUIDITY TAPE</div>
+      {events.length === 0 && <div style={{ padding: "18px 10px", textAlign: "center", color: "var(--faint)", fontSize: 10 }}>Tape empty — awaiting engine events.</div>}
+      {events.map((e, i) => {
+        const { icon, verb, cls } = TAPE_ICONS[e.type];
+        const time = e.at ?? state.bars[e.bar]?.t ?? 0;
+        return (
+          <div key={`${e.bar}-${e.price}-${e.type}-${i}`} className={styles.tapeRow}>
+            <span className={cls}>{icon}</span>
+            <span className={styles.tapeText}>{verb} <em>{fmtS(e.size)} @</em> {fmtPrice(e.price, decimals)} <em>· {(e.size / NORMAL).toFixed(1)}×</em></span>
+            <span className={styles.tapeTime}>{fmtT(time)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TerminalSidebar({
   state, curPrice, binSize, isHalted, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice,
 }: TerminalSidebarProps): React.JSX.Element {
@@ -208,6 +238,7 @@ export function TerminalSidebar({
   const [filter, setFilter] = useState<LevelFilter>("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortOption>("dist");
+  const [bookStep, setBookStep] = useState(0);
 
   const floor = Math.floor(state.playhead);
   const mid = state.bars[Math.min(floor, state.bars.length - 1)]?.c ?? curPrice;
@@ -242,10 +273,19 @@ export function TerminalSidebar({
           onFocusPrice={onFocusPrice} onHighlightPrice={onHighlightPrice}
         />
       )}
+      {tab !== "book" && filter !== "dom" && <LiquidityTape state={state} floor={floor} />}
       {tab !== "levels" && (
-        <TerminalOrderBook
-          state={state} curPrice={curPrice} binSize={binSize} onFocusPrice={onFocusPrice} onHighlightPrice={onHighlightPrice}
-        />
+        <>
+          <div className={styles.sbTools}>
+            <select className={styles.sortSel} value={bookStep} onChange={(e) => setBookStep(Number(e.target.value))} title="Price grouping">
+              <option value={0}>Group {fmtPrice(state.tick, tickDecimals(state.tick))} (tick)</option>
+              {binOptions(state.tick).slice(1).map((step) => <option key={step} value={step}>Group {fmtPrice(step, tickDecimals(state.tick))}</option>)}
+            </select>
+          </div>
+          <TerminalOrderBook
+            state={state} curPrice={curPrice} binSize={bookStep || state.tick} onFocusPrice={onFocusPrice} onHighlightPrice={onHighlightPrice}
+          />
+        </>
       )}
     </aside>
   );

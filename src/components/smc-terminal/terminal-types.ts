@@ -49,6 +49,8 @@ export interface MarketEvent {
   price: number;
   size: number;
   side: "bid" | "ask";
+  /** Wall-clock ms for live events; lets visuals fade in seconds rather than in bars. */
+  at?: number;
 }
 
 export interface FvgZone {

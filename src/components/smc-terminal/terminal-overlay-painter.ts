@@ -97,14 +97,19 @@ function drawDepthLadder(c: CanvasRenderingContext2D, map: Map<number, number> |
   }
 }
 
+const PULL_GHOST_BARS = 6;
+// Live pulls are timestamped; fading by bars would leave a 5m-chart ghost up for half an hour.
+const PULL_GHOST_LIVE_MS = 20_000;
+
 function drawPulledGhosts(c: CanvasRenderingContext2D, events: MarketEvent[], floor: number, playhead: number, ladderMax: number, l: PlotLayout, v: ViewportState, lw: number): void {
+  const nowMs = Date.now();
   for (let e = events.length - 1; e >= 0; e--) {
     const ev = events[e];
     if (ev.bar > floor) continue;
-    const d = playhead - ev.bar;
-    if (d > 6) break;
+    const fade = ev.at !== undefined ? 1 - (nowMs - ev.at) / PULL_GHOST_LIVE_MS : 1 - (playhead - ev.bar) / PULL_GHOST_BARS;
+    if (fade <= 0) break;
     if (ev.type !== "pull") continue;
-    const a = clamp(1 - d / 6, 0, 1);
+    const a = clamp(fade, 0, 1);
     const y = Y(ev.price, v, l);
     if (y < l.y || y > l.b) continue;
     const w = Math.pow(ev.size / ladderMax, 0.7) * lw;
@@ -173,6 +178,8 @@ function drawFormingCandle(c: CanvasRenderingContext2D, fv: FormingBar, l: PlotL
 }
 
 const LEADER_REACH_PX = 14;
+const LEADER_MIN_DISPLACEMENT_PX = 3;
+const LEADER_ALPHA = 0.5;
 
 interface PriceChip { y0: number; y: number; h: number; bg: string; fg: string; txt: string; border?: string }
 
@@ -217,9 +224,10 @@ function drawPriceChips(c: CanvasRenderingContext2D, last: number, bigs: Simulat
     const tw = c.measureText(ch.txt).width + 10;
     const x = l.r + 2;
     const chipMidY = ch.y + ch.h / 2;
-    if (Math.abs(chipMidY - ch.y0) > 1) {
+    if (Math.abs(chipMidY - ch.y0) > LEADER_MIN_DISPLACEMENT_PX) {
       // Chip was nudged off its price to avoid overlap; leader line points back to the true level.
       const startX = l.r - LEADER_REACH_PX;
+      c.globalAlpha = LEADER_ALPHA;
       c.beginPath();
       c.moveTo(startX, ch.y0);
       c.lineTo(x, chipMidY);
@@ -230,6 +238,7 @@ function drawPriceChips(c: CanvasRenderingContext2D, last: number, bigs: Simulat
       c.arc(startX, ch.y0, 1.8, 0, Math.PI * 2);
       c.fillStyle = ch.border ?? ch.bg;
       c.fill();
+      c.globalAlpha = 1;
     }
     drawRoundRect(c, x, ch.y, Math.min(axisW - 4, tw), ch.h, 4);
     c.fillStyle = ch.bg;
