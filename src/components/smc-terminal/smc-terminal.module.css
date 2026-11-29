@@ -479,3 +479,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .verdictEdge { color: #1A2B08; background: var(--lime); }
 .verdictNone { color: var(--muted); border: 1px solid var(--line2); }
 .verdictFew { color: var(--faint); border: 1px dashed var(--line2); }
+
+.biasBadge { font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: .08em; padding: 3px 8px; border-radius: 6px; border: 1px solid; cursor: help; white-space: nowrap; }
+.biasBadge i { font-style: normal; font-weight: 400; opacity: .7; margin-left: 4px; }
+.biasBull { color: var(--bid); border-color: rgba(25,227,177,.5); background: rgba(25,227,177,.1); }
+.biasBear { color: var(--ask); border-color: rgba(255,77,109,.5); background: rgba(255,77,109,.1); }
+.biasRange { color: var(--amber); border-color: rgba(255,178,36,.5); background: rgba(255,178,36,.08); }
+.biasMixed { color: var(--muted); border-color: var(--line2); background: var(--bg1); }
+.ctxStrip { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: .06em; cursor: help; }
+.ctxLocation { margin-left: auto; color: var(--violet); }

@@ -3,6 +3,8 @@ import Link from "next/link";
 import styles from "./smc-terminal.module.css";
 import { fmtP, fmtT, fmtTf } from "./terminal-formatters";
 import type { LiveStatus } from "./use-binance-live";
+import type { MarketContext } from "./terminal-market-context";
+import { ContextBadge } from "./terminal-context-badge";
 import { SECOND_TF, TERMINAL_SYMBOLS } from "./terminal-types";
 
 const LIVE_STATUS_LABEL: Record<LiveStatus, string> = {
@@ -56,6 +58,7 @@ interface TerminalHeaderProps {
   openPrice: number;
   timeframe: number;
   symbol: string;
+  context?: MarketContext;
   onSymbolChange: (symbol: string) => void;
   currentTime: number;
   isSoundOn: boolean;
@@ -72,7 +75,7 @@ interface TerminalHeaderProps {
 }
 
 export function TerminalHeader({
-  curPrice, priceDecimals, openPrice, timeframe, symbol, onSymbolChange, currentTime, isSoundOn, isHalted,
+  curPrice, priceDecimals, openPrice, timeframe, symbol, context, onSymbolChange, currentTime, isSoundOn, isHalted,
   isLiveFeed, liveStatus, onRetry, levelCount, onTimeframeChange,
   onToggleSound, onToggleKill, onToggleLiveFeed, onToggleSidebar,
 }: TerminalHeaderProps): React.JSX.Element {
@@ -99,6 +102,7 @@ export function TerminalHeader({
       <div className={styles.sym}>
         <SymbolPicker symbol={symbol} onChange={onSymbolChange} />
         <span className={styles.exch}>BINANCE SPOT</span>
+        <ContextBadge context={context} />
         <span className={`${styles.hdrPrice} ${isUp ? styles.up : styles.dn}`}>{fmtP(curPrice, priceDecimals)}</span>
         <span className={`${styles.hdrDelta} ${isUp ? styles.deltaUp : styles.deltaDn}`}>
           {isUp ? "+" : ""}{pct.toFixed(2)}%

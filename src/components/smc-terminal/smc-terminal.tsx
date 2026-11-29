@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./smc-terminal.module.css";
 import {
   DEFAULT_SYMBOL, LEGEND_ITEMS, TERMINAL_SYMBOLS, TF_MS, THEMES, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
@@ -15,6 +15,7 @@ import { initAudio, isSoundEnabled, playSound, setSoundMuted } from "./terminal-
 import { drawScene, haveInputsChanged, sceneInputs } from "./terminal-scene-painter";
 import { drawOverlay, type FlashEvent } from "./terminal-overlay-painter";
 import { TerminalHeader } from "./terminal-header";
+import { bookBalance, computeMarketContext } from "./terminal-market-context";
 import { TerminalSidebar } from "./terminal-sidebar";
 import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
@@ -52,6 +53,13 @@ export function SmcTerminal(): React.JSX.Element {
   const [focusPrice, setFocusPrice] = useState<{ price: number; until: number } | null>(null);
   const [ui, setUi] = useState<UiState>(() => makeUiState(buildSession(0, 5)));
   const dec = tickDecimals(ui.sim.tick);
+  const closedBars = Math.floor(ui.playhead);
+  // Bucketed so a flickering book does not recompute the read on every update.
+  const bookTilt = (() => {
+    const { bids, asks } = bookBalance(ui.sim.book, ui.sim.tick, ui.curPrice);
+    return bids + asks > 0 ? Math.round(((bids - asks) / (bids + asks)) * 10) / 10 : undefined;
+  })();
+  const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
   const [isRestored, setIsRestored] = useState(false);
   const simRef = useRef<SimulationState>(buildSession(0, 5));
   const sceneRef = useRef<HTMLCanvasElement>(null);
@@ -309,7 +317,7 @@ export function SmcTerminal(): React.JSX.Element {
   return (
     <div className={styles.terminalContainer}>
       <TerminalHeader
-        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} currentTime={ui.currentTime}
+        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} context={marketContext} currentTime={ui.currentTime}
         isSoundOn={isSoundOn} isHalted={isHalted} isLiveFeed={isLiveFeed} liveStatus={liveStatus} onRetry={retryNow}
         levelCount={ui.sim.bigsSnap[Math.floor(ui.playhead)]?.length ?? 0}
         onSymbolChange={(next) => {
@@ -385,7 +393,7 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} symbol={symbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} symbol={symbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}

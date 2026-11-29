@@ -3,13 +3,16 @@ import styles from "./smc-terminal.module.css";
 import { NORMAL, type LevelFilter, type MarketEvent, type SortOption } from "./terminal-types";
 import { autoBookStep, binOptions, median, type SimulationState } from "./terminal-simulation";
 import { TerminalDomPanel, TerminalOrderBook } from "./terminal-dom-panel";
+import type { MarketContext } from "./terminal-market-context";
 import { TerminalSignalPanel } from "./terminal-signal-panel";
 import { fmtAge, fmtP as fmtPrice, fmtS, fmtT, fmtTs, tickDecimals } from "./terminal-formatters";
+import { TerminalSidebarHead } from "./terminal-sidebar-head";
 interface TerminalSidebarProps {
   state: SimulationState;
   curPrice: number;
   binSize: number;
   isHalted: boolean;
+  context?: MarketContext;
   symbol: string;
   isLiveFeed: boolean;
   isOpen: boolean;
@@ -46,65 +49,8 @@ function filterAndSortLevels(state: SimulationState, filter: LevelFilter, query:
   return rows.slice(0, 40);
 }
 
-// Share of price within which resting size counts toward the bids/asks balance; a fixed price distance breaks across symbols.
-const BALANCE_WINDOW_PCT = 0.005;
-
 /** Level size multiples are relative to the live book's median level, so they mean the same on any symbol. */
 const typicalSize = (state: SimulationState): number => median([...state.book.values()]) || NORMAL;
-
-interface SidebarHeadProps {
-  state: SimulationState;
-  curPrice: number;
-  mid: number;
-  isHalted: boolean;
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-function TerminalSidebarHead({
-  state, curPrice, mid, isHalted, isOpen, onClose,
-}: SidebarHeadProps): React.JSX.Element {
-  const fmtP = (p: number): string => fmtPrice(p, tickDecimals(state.tick));
-  const isLive = state.playhead >= state.bars.length - 1.01;
-  const bestBid = Math.floor(curPrice / state.tick) * state.tick;
-
-  let bidsTotal = 0;
-  let asksTotal = 0;
-  for (const [idx, size] of state.book) {
-    const p = idx * state.tick;
-    if (Math.abs(p - curPrice) <= curPrice * BALANCE_WINDOW_PCT) {
-      if (p < curPrice) bidsTotal += size;
-      else asksTotal += size;
-    }
-  }
-  const totalBook = bidsTotal + asksTotal || 1;
-
-  return (
-    <div className={styles.sbHead}>
-      <div className={styles.sbTitle}>
-        <span className={`${styles.statusDot} ${isHalted ? styles.dotHalted : isLive ? "" : styles.dotReplay}`} />
-        <b>CONFLUENCE ENGINE</b>
-        <span style={{ color: "var(--faint)" }}>v9.0</span>
-        <span style={{ marginLeft: "auto", fontSize: 9, color: isHalted ? "var(--danger)" : isLive ? "var(--lime)" : "var(--amber)" }}>
-          {isHalted ? "HALTED" : isLive ? "LIVE" : "REPLAY"}
-        </span>
-        <button type="button" onClick={onClose} style={{ marginLeft: 8, cursor: "pointer", display: isOpen ? "block" : "none" }}>✕</button>
-      </div>
-      <div className={styles.spot}>
-        <span className={`${styles.spotPrice} ${curPrice >= mid ? styles.up : styles.dn}`}>{fmtP(curPrice)}</span>
-        <span className={styles.spotSpread}>spread {fmtP(state.tick)} · bid {fmtP(bestBid)} / ask {fmtP(bestBid + state.tick)}</span>
-      </div>
-      <div className={styles.totalsBar}>
-        <i className={styles.bidBar} style={{ width: `${(bidsTotal / totalBook) * 100}%` }} />
-        <i className={styles.askBar} style={{ width: `${(asksTotal / totalBook) * 100}%` }} />
-      </div>
-      <div className={styles.totalsLabel} title="Resting size within 0.5% of price">
-        <span style={{ color: "var(--bid)" }}>bids {fmtS(bidsTotal)}</span>
-        <span style={{ color: "var(--ask)" }}>asks {fmtS(asksTotal)}</span>
-      </div>
-    </div>
-  );
-}
 
 interface SidebarToolsProps {
   filter: LevelFilter;
@@ -243,7 +189,7 @@ function LiquidityTape({ state, floor }: { state: SimulationState; floor: number
 }
 
 export function TerminalSidebar({
-  state, curPrice, binSize, isHalted, symbol, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice,
+  state, curPrice, binSize, isHalted, context, symbol, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice,
 }: TerminalSidebarProps): React.JSX.Element {
   const [tab, setTab] = useState<"book" | "split" | "levels" | "signals">("book");
   const [filter, setFilter] = useState<LevelFilter>("all");
@@ -257,7 +203,7 @@ export function TerminalSidebar({
   return (
     <aside className={`${styles.sidebar} ${styles.sidebarMobile} ${isOpen ? styles.sidebarOpen : ""}`}>
       <div className={styles.sbResize} onPointerDown={onResizeStart} title="Drag to resize" />
-      <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} onClose={onClose} />
+      <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} context={context} onClose={onClose} />
       <div className={styles.tabBar}>
         {(["book", "split", "levels", "signals"] as const).map((t) => (
           <button
