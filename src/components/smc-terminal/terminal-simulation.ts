@@ -286,15 +286,31 @@ export function buildSession(seedIdx: number, tf: number): SimulationState {
 /** Number of ticks merged into one ladder bin; never below one tick. */
 export const binTicks = (binSize: number, tick: number): number => Math.max(1, Math.round(binSize / tick));
 
-const BIN_TICK_MULTIPLES = [1, 2, 5, 10, 20, 25, 50, 100] as const;
 const MAX_BIN_PRICE = 1;
 const MIN_BIN_OPTIONS_TICKS = 10;
+// Coarse steps are only useful when the price is large enough that 1.0 is a tiny fraction of it.
+const MAX_BIN_PRICE_FRACTION = 0.001;
+const BIN_STEP_PATTERN = [1, 2, 2.5, 5] as const;
 
-/** Grouping steps offered for a symbol: whole multiples of its tick up to 1.0 (or 10 ticks if the tick is coarse), finest first. */
-export const binOptions = (tick: number): number[] => {
-  const cap = Math.max(MAX_BIN_PRICE, tick * MIN_BIN_OPTIONS_TICKS) + 1e-9;
-  return BIN_TICK_MULTIPLES.map((m) => Number((m * tick).toPrecision(12))).filter((step) => step <= cap);
+/** Grouping steps for a symbol: 1-2-2.5-5 patterns of whole ticks, finest first, up to 1.0 or 0.1% of price (whichever is larger). */
+export const binOptions = (tick: number, price = 0): number[] => {
+  const cap = Math.max(MAX_BIN_PRICE, tick * MIN_BIN_OPTIONS_TICKS, price * MAX_BIN_PRICE_FRACTION) + 1e-9;
+  const steps: number[] = [];
+  for (let decade = 1; decade * tick <= cap; decade *= 10) {
+    for (const m of BIN_STEP_PATTERN) {
+      const ticks = m * decade;
+      if (Number.isInteger(ticks) && ticks * tick <= cap) steps.push(Number((ticks * tick).toPrecision(12)));
+    }
+  }
+  return steps;
 };
+
+const AUTO_BOOK_ROWS = 24;
+const AUTO_BOOK_SPAN_FRACTION = 0.003;
+
+/** Finest grouping whose book rows together span about 0.3% of price, so the book is neither a sliver nor a blur. */
+export const autoBookStep = (tick: number, price: number): number =>
+  binOptions(tick, price).find((step) => step * AUTO_BOOK_ROWS >= price * AUTO_BOOK_SPAN_FRACTION) ?? tick;
 
 /** One book snapshot merged into ladder bins. Prefer this per frame; aggregating every snapshot is O(bars). */
 export function aggregateSnap(snap: [number, number][], binSize: number, tick: number = BASE_BIN): Map<number, number> {

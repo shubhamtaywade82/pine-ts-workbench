@@ -4,7 +4,7 @@ import { describe, expect, it } from "bun:test";
 import type { Wall, WallFrame } from "@/lib/depth-walls";
 import { diffWalls, type TrackedWall } from "./use-binance-live";
 import {
-  aggregateOrderBook, buildIntraBarPath, buildSession, computeAllFvgZones, createRng, ensureBars,
+  aggregateOrderBook, autoBookStep, binOptions, buildIntraBarPath, buildSession, computeAllFvgZones, createRng, ensureBars,
   restoreSnapshot, stepBar, syncOrderBookSnap,
 } from "./terminal-simulation";
 import { TerminalOrderBook } from "./terminal-dom-panel";
@@ -206,5 +206,15 @@ describe("TerminalOrderBook", () => {
     expect(html).toContain("SIZE");
     expect(html).toContain("BID");
     expect(html).toContain("ASK");
+  });
+
+  it("offers whole-tick grouping steps scaled to the symbol", () => {
+    expect(binOptions(0.01)).toEqual([0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1]);
+    expect(binOptions(0.01, 59600)).toContain(50);
+  });
+
+  it("picks a grouping that keeps the book readable on cheap and expensive symbols", () => {
+    expect(autoBookStep(0.01, 71.7)).toBe(0.01);
+    expect(autoBookStep(0.01, 59600)).toBe(10);
   });
 });

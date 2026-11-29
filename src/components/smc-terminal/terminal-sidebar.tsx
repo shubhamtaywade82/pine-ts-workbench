@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import styles from "./smc-terminal.module.css";
 import { NORMAL, type LevelFilter, type MarketEvent, type SortOption } from "./terminal-types";
-import { binOptions, median, type SimulationState } from "./terminal-simulation";
+import { autoBookStep, binOptions, median, type SimulationState } from "./terminal-simulation";
 import { TerminalDomPanel, TerminalOrderBook } from "./terminal-dom-panel";
 import { fmtAge, fmtP as fmtPrice, fmtS, fmtT, fmtTs, tickDecimals } from "./terminal-formatters";
 
@@ -285,12 +285,12 @@ export function TerminalSidebar({
           <div className={`${styles.sbTools} ${styles.groupRow}`}>
             <label htmlFor="book-group">PRICE GROUPING</label>
             <select id="book-group" className={styles.sortSel} value={bookStep} onChange={(e) => setBookStep(Number(e.target.value))} title="Price grouping">
-              <option value={0}>{fmtPrice(state.tick, tickDecimals(state.tick))} (tick)</option>
-              {binOptions(state.tick).slice(1).map((step) => <option key={step} value={step}>{fmtPrice(step, tickDecimals(state.tick))}</option>)}
+              <option value={0}>Auto ({fmtPrice(autoBookStep(state.tick, curPrice), tickDecimals(state.tick))})</option>
+              {binOptions(state.tick, curPrice).map((step) => <option key={step} value={step}>{fmtPrice(step, tickDecimals(state.tick))}</option>)}
             </select>
           </div>
           <TerminalOrderBook
-            state={state} curPrice={curPrice} binSize={bookStep || state.tick} onFocusPrice={onFocusPrice} onHighlightPrice={onHighlightPrice}
+            state={state} curPrice={curPrice} binSize={bookStep || autoBookStep(state.tick, curPrice)} onFocusPrice={onFocusPrice} onHighlightPrice={onHighlightPrice}
           />
         </>
       )}

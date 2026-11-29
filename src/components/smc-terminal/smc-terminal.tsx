@@ -12,7 +12,7 @@ import {
   type SimulationState, type UiState,
 } from "./terminal-simulation";
 import { initAudio, isSoundEnabled, playSound, setSoundMuted } from "./terminal-audio";
-import { drawScene } from "./terminal-scene-painter";
+import { drawScene, haveInputsChanged, sceneInputs } from "./terminal-scene-painter";
 import { drawOverlay, type FlashEvent } from "./terminal-overlay-painter";
 import { TerminalHeader } from "./terminal-header";
 import { TerminalSidebar } from "./terminal-sidebar";
@@ -58,6 +58,7 @@ export function SmcTerminal(): React.JSX.Element {
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLDetailsElement>(null);
+  const sceneInputsRef = useRef<unknown[] | null>(null);
   const rayHitsRef = useRef<RayHit[]>([]);
   const flashesRef = useRef<FlashEvent[]>([]);
   const viewportRef = useRef<ViewportState>({ center: 167, visible: 96, tCenter: 167, tVisible: 96, minP: 70, maxP: 75, tMinP: 70, tMaxP: 75 });
@@ -211,7 +212,7 @@ export function SmcTerminal(): React.JSX.Element {
     setUi(makeUiState(sim));
   }, []);
 
-  const { isConnected: isLiveConnected } = useBinanceLive(symbol, ui.tf, isLiveFeed, {
+  const { status: liveStatus, retryNow } = useBinanceLive(symbol, ui.tf, isLiveFeed, {
     onHistoricalLoaded: handleHistorical, onBook: handleBook, onLiveTrade: handleTrade, onLiveKline: handleKline, onTapeEvent: handleTape,
   });
 
@@ -264,7 +265,11 @@ export function SmcTerminal(): React.JSX.Element {
       const themeColors: ThemeColors = THEMES[params.theme] || THEMES.ion;
       const hl = focusPrice && now < focusPrice.until ? focusPrice.price : highlightPrice;
 
-      if (sc) rayHitsRef.current = drawScene(sc, sim, v, params, themeColors, plot, dpr, hl, axisW, timeH, w, h);
+      const inputs = sceneRef.current ? sceneInputs(sim, v, params, themeColors, plot, dpr, hl, sceneRef.current) : null;
+      if (sc && inputs && haveInputsChanged(sceneInputsRef.current, inputs)) {
+        sceneInputsRef.current = inputs;
+        rayHitsRef.current = drawScene(sc, sim, v, params, themeColors, plot, dpr, hl, axisW, timeH, w, h);
+      }
       if (oc) {
         const map = aggregateSnap(sim.snaps[Math.floor(sim.playhead)] ?? [], params.bin, sim.tick);
         let maxS = 1;
@@ -304,7 +309,7 @@ export function SmcTerminal(): React.JSX.Element {
     <div className={styles.terminalContainer}>
       <TerminalHeader
         curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} currentTime={ui.currentTime}
-        isSoundOn={isSoundOn} isHalted={isHalted} isLiveFeed={isLiveFeed} isLiveConnected={isLiveConnected}
+        isSoundOn={isSoundOn} isHalted={isHalted} isLiveFeed={isLiveFeed} liveStatus={liveStatus} onRetry={retryNow}
         levelCount={ui.sim.bigsSnap[Math.floor(ui.playhead)]?.length ?? 0}
         onSymbolChange={(next) => {
           // A fresh session drops the old symbol's walls, events and zones before the new feed fills in.

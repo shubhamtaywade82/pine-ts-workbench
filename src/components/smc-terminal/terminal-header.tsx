@@ -2,7 +2,15 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./smc-terminal.module.css";
 import { fmtP, fmtT, fmtTf } from "./terminal-formatters";
+import type { LiveStatus } from "./use-binance-live";
 import { SECOND_TF, TERMINAL_SYMBOLS } from "./terminal-types";
+
+const LIVE_STATUS_LABEL: Record<LiveStatus, string> = {
+  live: "● LIVE BINANCE",
+  connecting: "○ CONNECTING…",
+  reconnecting: "⟳ RECONNECTING…",
+  failed: "⚠ OFFLINE · RETRY",
+};
 
 function SymbolPicker({ symbol, onChange }: { symbol: string; onChange: (symbol: string) => void }): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
@@ -53,7 +61,8 @@ interface TerminalHeaderProps {
   isSoundOn: boolean;
   isHalted: boolean;
   isLiveFeed: boolean;
-  isLiveConnected: boolean;
+  liveStatus: LiveStatus;
+  onRetry: () => void;
   levelCount: number;
   onTimeframeChange: (tf: number) => void;
   onToggleSound: () => void;
@@ -64,7 +73,7 @@ interface TerminalHeaderProps {
 
 export function TerminalHeader({
   curPrice, priceDecimals, openPrice, timeframe, symbol, onSymbolChange, currentTime, isSoundOn, isHalted,
-  isLiveFeed, isLiveConnected, levelCount, onTimeframeChange,
+  isLiveFeed, liveStatus, onRetry, levelCount, onTimeframeChange,
   onToggleSound, onToggleKill, onToggleLiveFeed, onToggleSidebar,
 }: TerminalHeaderProps): React.JSX.Element {
   const delta = curPrice - openPrice;
@@ -111,11 +120,11 @@ export function TerminalHeader({
       <span className={styles.clock}>{currentTime ? fmtT(currentTime) : "—"} · {isLiveFeed ? "live ws" : "sim"}</span>
       <button
         type="button"
-        className={isLiveFeed ? styles.badgeLive : styles.badgeDry}
-        onClick={onToggleLiveFeed}
-        title="Click to toggle between real Binance WebSocket and Replay Simulation"
+        className={isLiveFeed && liveStatus === "live" ? styles.badgeLive : styles.badgeDry}
+        onClick={isLiveFeed && liveStatus === "failed" ? onRetry : onToggleLiveFeed}
+        title={isLiveFeed && liveStatus === "failed" ? "Retry now" : "Click to toggle between real Binance WebSocket and Replay Simulation"}
       >
-        {isLiveFeed ? (isLiveConnected ? "● LIVE BINANCE" : "○ CONNECTING...") : "DRY-RUN SIM"}
+        {isLiveFeed ? LIVE_STATUS_LABEL[liveStatus] : "DRY-RUN SIM"}
       </button>
       <button
         type="button"

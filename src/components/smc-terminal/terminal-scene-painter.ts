@@ -211,6 +211,28 @@ function drawAxes(ctx: SceneContext, state: SimulationState, pstep: number, i0: 
   }
 }
 
+/** Everything the scene canvas depends on. While none of it changes, the previous frame is still correct. */
+export function sceneInputs(
+  state: SimulationState, viewport: ViewportState, params: TerminalParams, theme: ThemeColors,
+  layout: PlotLayout, dpr: number, highlightPrice: number | null, canvas: HTMLCanvasElement,
+): unknown[] {
+  const floor = Math.floor(state.playhead);
+  // Following a live bar scrolls the view a fraction of a pixel per frame; redrawing for that is invisible work, so views are compared in device pixels.
+  const pxPerBar = (layout.w / viewport.visible) * dpr;
+  const pxPerPrice = (layout.h / (viewport.maxP - viewport.minP)) * dpr;
+  return [
+    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor],
+    Math.round(viewport.center * pxPerBar), Math.round(viewport.visible * 100),
+    Math.round(viewport.minP * pxPerPrice), Math.round(viewport.maxP * pxPerPrice),
+    params, theme, layout.w, layout.h, dpr, highlightPrice,
+    // Resizing a canvas clears it, so its size is an input too.
+    canvas.width, canvas.height,
+  ];
+}
+
+export const haveInputsChanged = (previous: unknown[] | null, next: unknown[]): boolean =>
+  previous === null || next.some((value, i) => value !== previous[i]);
+
 export function drawScene(
   c: CanvasRenderingContext2D,
   state: SimulationState,

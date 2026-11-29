@@ -8,6 +8,10 @@ import { LevelActivity, type ActivityLevel, type LevelFlow } from "@/lib/level-a
 import { SECOND_TF, type Bar, type MarketEvent } from "./terminal-types";
 import { buildIntraBarPath } from "./terminal-simulation";
 
+export type LiveStatus = "connecting" | "live" | "reconnecting" | "failed";
+const RETRY_BASE_MS = 2000;
+const RETRY_MAX_MS = 15000;
+
 interface LiveFeedCallbacks {
   onHistoricalLoaded: (bars: Bar[], tick: number) => void;
   onBook: (book: Map<number, number>, tick: number, activity: ReadonlyMap<number, LevelFlow>) => void;
@@ -104,7 +108,9 @@ export function useBinanceLive(
   isLiveMode: boolean,
   callbacks: LiveFeedCallbacks,
 ) {
-  const [isConnected, setIsConnected] = useState(false);
+  const [status, setStatus] = useState<LiveStatus>("connecting");
+  const [attempt, setAttempt] = useState(0);
+  const failuresRef = useRef(0);
   const cbRef = useRef(callbacks);
   useEffect(() => {
     cbRef.current = callbacks;
@@ -112,11 +118,22 @@ export function useBinanceLive(
 
   useEffect(() => {
     if (!isLiveMode || typeof window === "undefined") {
-      setIsConnected(false);
+      setStatus("connecting");
       return undefined;
     }
 
     let isDisposed = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    // A dropped socket or failed history load would otherwise leave the chart frozen with no way back short of a reload.
+    const scheduleRetry = (next: LiveStatus) => {
+      if (isDisposed) return;
+      setStatus(next);
+      const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** failuresRef.current);
+      failuresRef.current += 1;
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => setAttempt((n) => n + 1), delay);
+    };
+    setStatus("connecting");
     const interval = TF_TO_INTERVAL[timeframe] || "5m";
     let bookSub: BookSubscription | undefined;
     let wallsSub: WallsSubscription | undefined;
@@ -155,17 +172,18 @@ export function useBinanceLive(
         tick = tickSize;
         cbRef.current.onHistoricalLoaded(convertBars(rawBars), tick);
         startBookStream();
-        setIsConnected(true);
+        failuresRef.current = 0;
+        setStatus("live");
       } catch {
-        // Failed to load historical klines or depth
+        scheduleRetry("failed");
       }
     };
 
     void loadInitialData();
 
     const closeStream = openMarketStream(symbol, interval, {
-      onOpen: () => setIsConnected(true),
-      onClose: () => setIsConnected(false),
+      onOpen: () => { failuresRef.current = 0; setStatus("live"); },
+      onClose: () => scheduleRetry("reconnecting"),
       onKline: (kline) => {
         if (isDisposed) return;
         const o = kline.open;
@@ -188,12 +206,13 @@ export function useBinanceLive(
 
     return () => {
       isDisposed = true;
+      clearTimeout(retryTimer);
       clearInterval(flushTimer);
       bookSub?.unsubscribe();
       wallsSub?.unsubscribe();
       closeStream();
     };
-  }, [symbol, timeframe, isLiveMode]);
+  }, [symbol, timeframe, isLiveMode, attempt]);
 
-  return { isConnected };
+  return { status, retryNow: () => { failuresRef.current = 0; setAttempt((n) => n + 1); } };
 }
