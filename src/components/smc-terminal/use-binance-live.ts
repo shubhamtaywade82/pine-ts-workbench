@@ -20,7 +20,7 @@ interface LiveFeedCallbacks {
   onTapeEvent: (event: Omit<MarketEvent, "bar">) => void;
 }
 
-const TF_TO_INTERVAL: Record<number, ChartInterval> = {
+export const TF_TO_INTERVAL: Record<number, ChartInterval> = {
   [SECOND_TF]: "1s", 1: "1m", 5: "5m", 15: "15m", 60: "1h",
 };
 
@@ -30,7 +30,7 @@ function buyRatio(bar: FeedBar): number {
   return bar.close >= bar.open ? 0.6 : 0.4;
 }
 
-function convertBars(rawBars: Awaited<ReturnType<typeof fetchHistoricalBars>>): Bar[] {
+export function convertBars(rawBars: Awaited<ReturnType<typeof fetchHistoricalBars>>): Bar[] {
   return rawBars.map((b) => {
     const o = b.open;
     const h = b.high;

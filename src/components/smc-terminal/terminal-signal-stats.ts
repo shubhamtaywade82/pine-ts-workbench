@@ -1,0 +1,130 @@
+import type { Bar } from "./terminal-types";
+import { analyzeStructure, findSweeps } from "./terminal-smc";
+import { DISPLAY_OPTIONS } from "./terminal-smc-valid";
+import { analyzeFlow, detectDivergences, type FlowDir } from "./terminal-flow";
+
+export const HORIZONS = [3, 6, 12, 24] as const;
+// Binance spot taker fee is 0.1% per side; ignoring it flatters every short-horizon signal.
+export const ROUND_TRIP_COST_BPS = 20;
+export const MIN_SAMPLES = 20;
+
+const BPS = 10_000;
+const WILSON_Z = 1.96;
+// Rolling baselines inside the detectors need this many bars before they can fire.
+const WARMUP_BARS = 20;
+
+export interface SignalSample {
+  name: string;
+  dir: 1 | -1;
+  /** Bar whose close is the entry: the first bar at which the signal was actually knowable. */
+  idx: number;
+}
+
+export interface SignalStat {
+  name: string;
+  dir: 1 | -1;
+  n: number;
+  hitPct: number;
+  avgNetBps: number;
+  baselineHitPct: number;
+  ciLowPct: number;
+  ciHighPct: number;
+  /** The base rate lies outside the signal's 95% confidence interval. */
+  isSignificant: boolean;
+  /** Both halves of the history beat (or both lag) the base rate. */
+  isConsistent: boolean;
+}
+
+const toDir = (dir: FlowDir): 1 | -1 => (dir === "bull" ? 1 : -1);
+
+/** Every directional signal the terminal draws, un-capped, stamped with the bar it became known on. */
+export function collectSignals(bars: Bar[], count: number): SignalSample[] {
+  const confirmed = bars.slice(0, count);
+  const { swingLen } = DISPLAY_OPTIONS;
+  const structure = analyzeStructure(confirmed, DISPLAY_OPTIONS);
+  const flow = analyzeFlow(bars, count, structure.swings);
+  const samples: SignalSample[] = [];
+  for (const mark of flow.marks) samples.push({ name: mark.kind === "absorb" ? "ABS" : "EXH", dir: toDir(mark.dir), idx: mark.idx });
+  // A swing is only confirmed `swingLen` bars after it forms, so a divergence cannot be traded at its own bar.
+  for (const div of detectDivergences(structure.swings, flow.cvd, Infinity)) {
+    samples.push({ name: "CVD DIV", dir: toDir(div.dir), idx: div.toIdx + swingLen });
+  }
+  for (const brk of structure.breaks) samples.push({ name: brk.kind, dir: toDir(brk.dir), idx: brk.idx });
+  for (const sweep of findSweeps(confirmed, structure.swings, swingLen, Infinity)) {
+    samples.push({ name: "SWEEP", dir: toDir(sweep.dir), idx: sweep.idx });
+  }
+  return samples.filter((s) => s.idx < count);
+}
+
+const netBps = (bars: Bar[], idx: number, horizon: number, dir: 1 | -1, costBps: number): number =>
+  (dir * (bars[idx + horizon].c - bars[idx].c) / bars[idx].c) * BPS - costBps;
+
+const mean = (values: number[]): number => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
+const winShare = (values: number[]): number => (values.length ? (values.filter((v) => v > 0).length / values.length) * 100 : 0);
+
+/** 95% Wilson interval for a win rate, in percent. Stays sane at small n, unlike the normal approximation. */
+export function wilsonInterval(wins: number, n: number): [number, number] {
+  if (n === 0) return [0, 100];
+  const p = wins / n;
+  const z2 = WILSON_Z ** 2;
+  const centre = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const half = (WILSON_Z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+  return [(centre - half) * 100, (centre + half) * 100];
+}
+
+/** Scores one signal's trade returns (in time order) against the return of taking the same side on every bar. */
+export function summariseReturns(name: string, dir: 1 | -1, returns: number[], baseline: number[]): SignalStat {
+  const wins = returns.filter((r) => r > 0).length;
+  const [ciLowPct, ciHighPct] = wilsonInterval(wins, returns.length);
+  const baselineHitPct = winShare(baseline);
+  const middle = Math.floor(returns.length / 2);
+  const first = winShare(returns.slice(0, middle)) - baselineHitPct;
+  const second = winShare(returns.slice(middle)) - baselineHitPct;
+  return {
+    name, dir, n: returns.length, hitPct: winShare(returns), avgNetBps: mean(returns), baselineHitPct, ciLowPct, ciHighPct,
+    isSignificant: returns.length > 0 && (baselineHitPct < ciLowPct || baselineHitPct > ciHighPct),
+    isConsistent: middle > 0 && Math.sign(first) === Math.sign(second),
+  };
+}
+
+function baselineReturns(bars: Bar[], count: number, horizon: number, dir: 1 | -1, costBps: number): number[] {
+  const returns: number[] = [];
+  for (let i = WARMUP_BARS; i + horizon < count; i++) returns.push(netBps(bars, i, horizon, dir, costBps));
+  return returns;
+}
+
+/** Trades must not overlap: a signal inside the previous one's holding window is the same trade, not new evidence. */
+function withoutOverlap(samples: SignalSample[], horizon: number): SignalSample[] {
+  const kept: SignalSample[] = [];
+  for (const sample of [...samples].sort((a, b) => a.idx - b.idx)) {
+    if (kept.length === 0 || sample.idx - kept[kept.length - 1].idx >= horizon) kept.push(sample);
+  }
+  return kept;
+}
+
+/** Forward-return statistics for every signal type and side over the first `count` confirmed bars. */
+export function evaluateSignals(bars: Bar[], count: number, horizon: number, costBps: number = ROUND_TRIP_COST_BPS): SignalStat[] {
+  const groups = new Map<string, SignalSample[]>();
+  for (const s of collectSignals(bars, count)) {
+    if (s.idx + horizon >= count) continue;
+    const key = `${s.name}|${s.dir}`;
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  }
+  const baselines = { 1: baselineReturns(bars, count, horizon, 1, costBps), "-1": baselineReturns(bars, count, horizon, -1, costBps) };
+  const stats: SignalStat[] = [];
+  for (const samples of groups.values()) {
+    const { name, dir } = samples[0];
+    const returns = withoutOverlap(samples, horizon).map((s) => netBps(bars, s.idx, horizon, dir, costBps));
+    stats.push(summariseReturns(name, dir, returns, baselines[dir]));
+  }
+  return stats.sort((a, b) => a.name.localeCompare(b.name) || b.dir - a.dir);
+}
+
+export type SignalVerdict = "edge" | "no-edge" | "too-few";
+
+/** An edge needs enough trades, a statistically clear win rate above base, a positive net return, and both halves agreeing. */
+export function verdictOf(stat: SignalStat): SignalVerdict {
+  if (stat.n < MIN_SAMPLES) return "too-few";
+  const beatsBase = stat.isSignificant && stat.hitPct > stat.baselineHitPct;
+  return beatsBase && stat.avgNetBps > 0 && stat.isConsistent ? "edge" : "no-edge";
+}

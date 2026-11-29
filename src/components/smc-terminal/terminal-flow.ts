@@ -111,7 +111,8 @@ function detectMarks(bars: Bar[]): FlowMark[] {
 }
 
 /** Lower price low with a higher CVD low (bull), or higher high with lower CVD high (bear). */
-function detectDivergences(swings: Swing[], cvd: number[]): CvdDivergence[] {
+/** Divergences between consecutive swings and the cumulative delta; pass `Infinity` to keep them all for research. */
+export function detectDivergences(swings: Swing[], cvd: number[], limit: number = MAX_DIVERGENCES): CvdDivergence[] {
   const found: CvdDivergence[] = [];
   for (const kind of ["low", "high"] as const) {
     const points = swings.filter((s) => s.kind === kind && s.idx < cvd.length);
@@ -123,7 +124,8 @@ function detectDivergences(swings: Swing[], cvd: number[]): CvdDivergence[] {
       if (isBull || isBear) found.push({ dir: isBull ? "bull" : "bear", fromIdx: a.idx, toIdx: b.idx });
     }
   }
-  return found.sort((x, y) => x.toIdx - y.toIdx).slice(-MAX_DIVERGENCES);
+  const ordered = found.sort((x, y) => x.toIdx - y.toIdx);
+  return Number.isFinite(limit) ? ordered.slice(-limit) : ordered;
 }
 
 /** Absorption/exhaustion marks, CVD series and CVD divergences over the first `count` (confirmed) bars. */

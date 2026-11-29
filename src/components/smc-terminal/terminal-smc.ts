@@ -222,7 +222,7 @@ function hasRealWick(bar: Bar, kind: Swing["kind"], level: number): boolean {
 }
 
 /** First wick through each swing level that closes back inside it. A close through is a break, not a sweep. */
-export function findSweeps(bars: Bar[], swings: Swing[], swingLen: number = SWING_LEN): Sweep[] {
+export function findSweeps(bars: Bar[], swings: Swing[], swingLen: number = SWING_LEN, limit: number = MAX_SWEEPS): Sweep[] {
   const sweeps: Sweep[] = [];
   for (const swing of swings) {
     const touched = firstWickThrough(bars, swing.kind, swing.price, swing.idx + swingLen);
@@ -231,7 +231,8 @@ export function findSweeps(bars: Bar[], swings: Swing[], swingLen: number = SWIN
     if (!closedBack || !hasRealWick(bars[touched], swing.kind, swing.price)) continue;
     sweeps.push({ dir: swing.kind === "high" ? "bear" : "bull", level: swing.price, fromIdx: swing.idx, idx: touched });
   }
-  return sweeps.sort((a, b) => a.idx - b.idx).slice(-MAX_SWEEPS);
+  const ordered = sweeps.sort((a, b) => a.idx - b.idx);
+  return Number.isFinite(limit) ? ordered.slice(-limit) : ordered;
 }
 
 export function findDealingRange(swings: Swing[]): DealingRange | undefined {

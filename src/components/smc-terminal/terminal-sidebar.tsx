@@ -3,13 +3,15 @@ import styles from "./smc-terminal.module.css";
 import { NORMAL, type LevelFilter, type MarketEvent, type SortOption } from "./terminal-types";
 import { autoBookStep, binOptions, median, type SimulationState } from "./terminal-simulation";
 import { TerminalDomPanel, TerminalOrderBook } from "./terminal-dom-panel";
+import { TerminalSignalPanel } from "./terminal-signal-panel";
 import { fmtAge, fmtP as fmtPrice, fmtS, fmtT, fmtTs, tickDecimals } from "./terminal-formatters";
-
 interface TerminalSidebarProps {
   state: SimulationState;
   curPrice: number;
   binSize: number;
   isHalted: boolean;
+  symbol: string;
+  isLiveFeed: boolean;
   isOpen: boolean;
   onClose: () => void;
   onResizeStart: (e: React.PointerEvent<HTMLDivElement>) => void;
@@ -209,6 +211,7 @@ function TerminalSidebarLevels({
   );
 }
 
+const TAB_LABELS = { book: "BOOK", split: "BOOK + WALLS", levels: "WALLS + TAPE", signals: "SIGNALS" } as const;
 const TAPE_ROWS = 24;
 const TAPE_ICONS: Record<MarketEvent["type"], { icon: string; verb: string; cls: string }> = {
   wall: { icon: "▮", verb: "New wall", cls: styles.tapeWall },
@@ -240,14 +243,13 @@ function LiquidityTape({ state, floor }: { state: SimulationState; floor: number
 }
 
 export function TerminalSidebar({
-  state, curPrice, binSize, isHalted, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice,
+  state, curPrice, binSize, isHalted, symbol, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice,
 }: TerminalSidebarProps): React.JSX.Element {
-  const [tab, setTab] = useState<"book" | "split" | "levels">("book");
+  const [tab, setTab] = useState<"book" | "split" | "levels" | "signals">("book");
   const [filter, setFilter] = useState<LevelFilter>("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortOption>("dist");
   const [bookStep, setBookStep] = useState(0);
-
   const floor = Math.floor(state.playhead);
   const mid = state.bars[Math.min(floor, state.bars.length - 1)]?.c ?? curPrice;
   const rows = filterAndSortLevels(state, filter, search.trim(), sort, floor, mid);
@@ -255,22 +257,21 @@ export function TerminalSidebar({
   return (
     <aside className={`${styles.sidebar} ${styles.sidebarMobile} ${isOpen ? styles.sidebarOpen : ""}`}>
       <div className={styles.sbResize} onPointerDown={onResizeStart} title="Drag to resize" />
-      <TerminalSidebarHead
-        state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} onClose={onClose}
-      />
+      <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} onClose={onClose} />
       <div className={styles.tabBar}>
-        {(["book", "split", "levels"] as const).map((t) => (
+        {(["book", "split", "levels", "signals"] as const).map((t) => (
           <button
             key={t}
             type="button"
             className={`${styles.tabBtn} ${tab === t ? styles.tabBtnActive : ""}`}
             onClick={() => setTab(t)}
           >
-            {t === "book" ? "BOOK" : t === "split" ? "BOOK + WALLS" : "WALLS + TAPE"}
+            {TAB_LABELS[t]}
           </button>
         ))}
       </div>
-      {tab !== "book" && (
+      {tab === "signals" && <TerminalSignalPanel state={state} symbol={symbol} isLive={isLiveFeed} />}
+      {(tab === "split" || tab === "levels") && (
         <>
           <TerminalSidebarTools filter={filter} search={search} sort={sort} onFilter={setFilter} onSearch={setSearch} onSort={setSort} />
           <TerminalSidebarLevels
@@ -280,7 +281,7 @@ export function TerminalSidebar({
         </>
       )}
       {tab === "levels" && filter !== "dom" && <LiquidityTape state={state} floor={floor} />}
-      {tab !== "levels" && (
+      {(tab === "book" || tab === "split") && (
         <>
           <div className={`${styles.sbTools} ${styles.groupRow}`}>
             <label htmlFor="book-group">PRICE GROUPING</label>
