@@ -129,3 +129,31 @@ describe("LocalOrderBook reads stay current between updates", () => {
     expect(levels(book, "ask")).toEqual([]);
   });
 });
+
+describe("LocalOrderBook futures sequencing (pu)", () => {
+  const snap = { lastUpdateId: 100, bids: [["10", "1"]] as [string, string][], asks: [["11", "1"]] as [string, string][] };
+  const ev = (U: number, u: number, pu: number) => ({ U, u, pu, b: [["10", "2"]] as [string, string][], a: [] as [string, string][] });
+
+  test("accepts a first event spanning the snapshot, then chains on pu", () => {
+    const book = new LocalOrderBook();
+    book.applySnapshot(snap, 1000);
+    expect(book.push(ev(95, 105, 90))).toBe("applied");
+    expect(book.push(ev(130, 140, 105))).toBe("applied");
+  });
+
+  test("reports a gap when pu does not match the last applied id", () => {
+    const book = new LocalOrderBook();
+    book.applySnapshot(snap, 1000);
+    book.push(ev(95, 105, 90));
+    expect(book.push(ev(130, 140, 120))).toBe("gap");
+  });
+
+  test("drops events older than the snapshot and calls a snapshot too old when the buffer starts after it", () => {
+    const book = new LocalOrderBook();
+    book.applySnapshot(snap, 1000);
+    expect(book.push(ev(80, 90, 70))).toBe("stale");
+    const late = new LocalOrderBook();
+    late.push(ev(120, 130, 110));
+    expect(late.applySnapshot(snap, 1000)).toBe("snapshot-too-old");
+  });
+});

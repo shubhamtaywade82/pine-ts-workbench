@@ -8,6 +8,11 @@
  * sequence means events were missed: discard the book and resync. A level
  * with quantity 0 is removed.
  *
+ * USDⓈ-M futures events also carry `pu` (the previous event's final id) and follow their own rule: the first
+ * event after the snapshot must span it (`U <= lastUpdateId <= u`), and each later event must continue the
+ * last one exactly (`pu === previous u`). `U` jumps between futures events, so the spot check would see a gap on
+ * nearly every event.
+ *
  * Pure state, no I/O: the feed owns the socket and the snapshot request.
  */
 
@@ -22,6 +27,8 @@ export interface DepthSnapshot {
 export interface DepthUpdate {
   readonly U: number;
   readonly u: number;
+  /** Futures only: final update id of the previous event. */
+  readonly pu?: number;
   readonly b: readonly (readonly [string, string])[];
   readonly a: readonly (readonly [string, string])[];
 }
@@ -53,6 +60,8 @@ export class LocalOrderBook {
   private buffer: DepthUpdate[] = [];
   private synced = false;
   private lastId = -1;
+  // Futures: whether an event has been applied since the snapshot (the first one is checked differently).
+  private hasContinued = false;
   private covered: BookCoverage = FULL_COVERAGE;
   private readonly maxBufferedEvents: number;
 
@@ -104,7 +113,10 @@ export class LocalOrderBook {
    */
   public applySnapshot(snapshot: DepthSnapshot, requestedLimit: number, stored?: BookCoverage): SnapshotResult {
     const first = this.buffer[0];
-    if (first !== undefined && snapshot.lastUpdateId + 1 < first.U) return "snapshot-too-old";
+    // Futures: older buffered events are dropped as stale, so judge by the first one that reaches the snapshot.
+    const futuresFirst = first?.pu !== undefined ? this.buffer.find((e) => e.u >= snapshot.lastUpdateId) : undefined;
+    const tooOld = first?.pu !== undefined ? futuresFirst === undefined || futuresFirst.U > snapshot.lastUpdateId : first !== undefined && snapshot.lastUpdateId + 1 < first.U;
+    if (tooOld) return "snapshot-too-old";
 
     this.bids.clear();
     this.asks.clear();
@@ -115,6 +127,7 @@ export class LocalOrderBook {
     this.covered = stored ?? coverageOf(this.bids, this.asks, snapshot, requestedLimit);
     this.lastId = snapshot.lastUpdateId;
     this.synced = true;
+    this.hasContinued = false;
 
     const buffered = this.buffer;
     this.buffer = [];
@@ -134,6 +147,7 @@ export class LocalOrderBook {
     this.sorted = {};
     this.buffer = [];
     this.synced = false;
+    this.hasContinued = false;
     this.lastId = -1;
     this.covered = FULL_COVERAGE;
   }
@@ -152,8 +166,15 @@ export class LocalOrderBook {
   }
 
   private apply(event: DepthUpdate): Exclude<PushResult, "buffered"> {
-    if (event.u <= this.lastId) return "stale";
-    if (event.U > this.lastId + 1) return "gap";
+    if (event.pu !== undefined) {
+      if (event.u < this.lastId) return "stale";
+      const continues = this.hasContinued ? event.pu === this.lastId : event.U <= this.lastId;
+      if (!continues) return "gap";
+      this.hasContinued = true;
+    } else {
+      if (event.u <= this.lastId) return "stale";
+      if (event.U > this.lastId + 1) return "gap";
+    }
     setLevels(this.bids, event.b);
     setLevels(this.asks, event.a);
     this.sorted = {};
