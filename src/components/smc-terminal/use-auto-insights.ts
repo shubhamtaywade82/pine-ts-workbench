@@ -8,8 +8,8 @@ import { stateFromBars } from "./terminal-watcher";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { alignmentOf } from "./terminal-context-badge";
 import { computeKeyLevels } from "./terminal-key-levels";
-import { detectTriggers, EMPTY_TRIGGER_STATE, type TriggerState } from "./terminal-triggers";
-import { addEvents, eventId, journalFeed, loadJournal, resolveOutcomes, saveJournal, trackRecord, type JournalEvent, type TrackRecord } from "./terminal-journal";
+import { detectTriggers, EMPTY_TRIGGER_STATE, type DetectedTrigger, type TriggerState } from "./terminal-triggers";
+import { addEvents, averageRange, eventId, journalFeed, loadJournal, resolveOutcomes, saveJournal, trackRecord, type JournalEvent, type TrackRecord } from "./terminal-journal";
 import { buildAiSnapshot } from "./terminal-ai-snapshot";
 import { DEFAULT_EXPLAIN_MODEL, readExplainStream } from "@/lib/ai-explain";
 import { canAutoRun, loadUsage, loadUsageSettings, summariseUsage } from "./terminal-ai-usage";
@@ -45,6 +45,8 @@ export interface AutoInsights {
   clearJournal: () => void;
   /** Takes a watched timeframe's newly closed bars: journals its triggers, resolves its outcomes and alerts. */
   ingest: (feed: WatchFeed, tick: number) => void;
+  /** Journals triggers on the open chart without alerting on them: for experimental signals that must earn a record first. */
+  recordSilently: (triggers: DetectedTrigger[]) => void;
   /** Set by the page, which owns the watcher: its settings and per-timeframe polling status. */
   watch?: WatchControls;
 }
@@ -81,11 +83,11 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
   const [isAutoOn, setIsAutoOn] = useState(true);
   const journalRef = useRef<JournalEvent[]>([]);
   const triggerStateRef = useRef<TriggerState>(EMPTY_TRIGGER_STATE);
-  const latest = useRef({ symbol, context, mtf, isAutoOn });
+  const latest = useRef({ symbol, tf, context, mtf, isAutoOn });
   const runsRef = useRef<number[]>([]);
   const isBusyRef = useRef(false);
   const abortRef = useRef(new AbortController());
-  latest.current = { symbol, context, mtf, isAutoOn };
+  latest.current = { symbol, tf, context, mtf, isAutoOn };
 
   const commit = useCallback((next: JournalEvent[]) => {
     journalRef.current = next;
@@ -179,6 +181,13 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
     try { window.localStorage.setItem(AUTO_KEY, on ? "on" : "off"); } catch { /* preference simply will not persist */ }
   }, []);
 
-  return { journal, unread, isAutoOn, setAuto, markRead: () => setUnread(0), clearJournal: () => { commit([]); setUnread(0); }, ingest };
+  const recordSilently = useCallback((triggers: DetectedTrigger[]): void => {
+    const { symbol: s, tf: t } = latest.current;
+    const atr = averageRange(state.bars.slice(0, closedBars));
+    const fresh = triggers.map((x): JournalEvent => ({ ...x, id: eventId(s, t, x), symbol: s, tf: t, atr, outcomes: {} }));
+    if (fresh.length) commit(addEvents(journalRef.current, fresh));
+  }, [commit, state.bars, closedBars]);
+
+  return { journal, unread, isAutoOn, setAuto, markRead: () => setUnread(0), clearJournal: () => { commit([]); setUnread(0); }, ingest, recordSilently };
 }
 

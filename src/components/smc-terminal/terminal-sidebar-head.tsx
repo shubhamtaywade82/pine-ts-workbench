@@ -3,6 +3,8 @@ import styles from "./smc-terminal.module.css";
 import type { SimulationState } from "./terminal-simulation";
 import { bookBalance, type MarketContext } from "./terminal-market-context";
 import { ContextStrip, MtfStrip } from "./terminal-context-badge";
+import { Tev1Pill } from "./terminal-tev1-pill";
+import type { Tev1Read } from "./terminal-tev1";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { fmtP as fmtPrice, fmtS, tickDecimals } from "./terminal-formatters";
 
@@ -15,11 +17,12 @@ interface SidebarHeadProps {
   context?: MarketContext;
   mtf: MtfRow[];
   activeInterval?: string;
+  tev1?: Tev1Read;
   onClose: () => void;
 }
 
 export function TerminalSidebarHead({
-  state, curPrice, mid, isHalted, isOpen, context, mtf, activeInterval, onClose,
+  state, curPrice, mid, isHalted, isOpen, context, mtf, activeInterval, tev1, onClose,
 }: SidebarHeadProps): React.JSX.Element {
   const fmtP = (p: number): string => fmtPrice(p, tickDecimals(state.tick));
   const isLive = state.playhead >= state.bars.length - 1.01;
@@ -45,6 +48,7 @@ export function TerminalSidebarHead({
       </div>
       <ContextStrip context={context} />
       <MtfStrip rows={mtf} activeInterval={activeInterval} />
+      <Tev1Pill read={tev1} />
       <div className={styles.totalsBar}>
         <i className={styles.bidBar} style={{ width: `${(bidsTotal / totalBook) * 100}%` }} />
         <i className={styles.askBar} style={{ width: `${(asksTotal / totalBook) * 100}%` }} />

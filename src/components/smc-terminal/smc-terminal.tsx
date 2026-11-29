@@ -26,6 +26,8 @@ import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
 import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
 import { scopeSymbol, type Venue } from "./terminal-venue";
+import { useMarkPrice } from "./use-mark-price";
+import { useTev1 } from "./use-tev1";
 import type { WatchFeed } from "./use-timeframe-watcher";
 import { useSidebarResize } from "./use-sidebar-resize";
 import { loadTerminalState, saveTerminalState } from "./terminal-storage";
@@ -53,6 +55,7 @@ export function SmcTerminal(): React.JSX.Element {
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL);
   const [venue, setVenue] = useState<Venue>("spot");
   const journalSymbol = scopeSymbol(symbol, venue);
+  const markPrice = useMarkPrice(symbol, venue === "perp" && isLiveFeed);
   const symbolName = TERMINAL_SYMBOLS.find((s) => s.ticker === symbol)?.displayName ?? symbol;
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [hover, setHover] = useState<{ px: number; py: number } | null>(null);
@@ -78,12 +81,15 @@ export function SmcTerminal(): React.JSX.Element {
   const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
   const insights = useAutoInsights({ symbol: journalSymbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
   ingestRef.current = insights.ingest;
+  const tev1Read = useTev1({ symbol, state: ui.sim, closedBars, context: marketContext, isLive: isLiveFeed, record: insights.recordSilently });
   const updateWatch = useCallback((patch: Partial<WatchSettings>) => {
     setWatchSettings((current) => { const next = { ...current, ...patch }; saveWatchSettings(window.localStorage, next); return next; });
   }, []);
   const insightsView = { ...insights, watch: { settings: watchSettings, update: updateWatch, status: watcher.status } };
   const [isRestored, setIsRestored] = useState(false);
   const simRef = useRef<SimulationState>(buildSession(0, 5));
+  // The overlay reads the sim every frame; the mark only needs to ride along on it.
+  useEffect(() => { simRef.current.mark = markPrice?.mark; }, [markPrice]);
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -347,7 +353,7 @@ export function SmcTerminal(): React.JSX.Element {
   return (
     <div className={styles.terminalContainer}>
       <TerminalHeader
-        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} venue={venue} context={marketContext} currentTime={ui.currentTime}
+        curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} venue={venue} mark={markPrice} context={marketContext} currentTime={ui.currentTime}
         isSoundOn={isSoundOn} isHalted={isHalted} isLiveFeed={isLiveFeed} liveStatus={liveStatus} onRetry={retryNow}
         levelCount={ui.sim.bigsSnap[Math.floor(ui.playhead)]?.length ?? 0}
         onSymbolChange={(next) => {
@@ -436,7 +442,7 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} tev1={tev1Read} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}

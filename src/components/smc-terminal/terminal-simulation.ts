@@ -33,6 +33,8 @@ export interface SimulationState {
   playhead: number;
   startTime: number;
   tick: number;
+  /** Perpetuals only: latest mark price, drawn as a reference line. */
+  mark?: number;
   /** The trade being planned in the PLAN tab; drawn on the chart while set. */
   plan?: TradePlan;
   /** Live mode only: false until the first book sync, whose walls are "inherited" because their real age is unknown. */

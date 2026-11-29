@@ -527,3 +527,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .venueToggle button { padding: 1px 5px; border-radius: 3px; border: none; background: none; color: var(--muted); font: inherit; letter-spacing: inherit; cursor: pointer; }
 .venueToggle button:hover { color: var(--text); }
 .venueToggle .venueOn { background: rgba(143,123,255,.25); color: var(--text); }
+
+.derivs { display: inline-flex; gap: 10px; align-items: baseline; font-family: "IBM Plex Mono", monospace; font-size: 10px; white-space: nowrap; }
+.derivs i { font-style: normal; color: var(--faint); font-size: 8px; letter-spacing: .1em; }
+.derivsStale { opacity: .45; }
+@media (max-width: 1100px) { .derivs { display: none; } }
+
+.tev1Pill { margin-top: 6px; font-family: "IBM Plex Mono", monospace; font-size: 9px; color: var(--muted); cursor: help; }
+.tev1Pill b { color: var(--violet); letter-spacing: .1em; margin-right: 4px; }
+.tev1Pill i { font-style: normal; color: var(--faint); }

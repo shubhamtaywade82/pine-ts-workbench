@@ -1,6 +1,6 @@
 import type { DepthSnapshot, DepthUpdate } from "./order-book";
 import type { BinanceTrade } from "./public-binance-feed";
-import type { BinanceAggTrade } from "./binance-perp-feed";
+import type { BinanceAggTrade, BinanceMarkPrice } from "./binance-perp-feed";
 
 // Socket frames arrive as untyped JSON, and the book/candle code assumes the
 // documented field shapes; these guards are the single boundary that proves
@@ -57,4 +57,12 @@ export const isBinanceAggTrade = (value: unknown): value is BinanceAggTrade => {
   const frame = value as Partial<BinanceAggTrade>;
   if (frame.e !== "aggTrade" || !isInteger(frame.a) || !isFiniteNumber(frame.T) || typeof frame.m !== "boolean") return false;
   return isPositiveText(frame.p) && isPositiveText(frame.q);
+};
+
+/** `markPriceUpdate` frame: positive mark/index strings, a funding-rate string (may be negative), finite next funding time. */
+export const isBinanceMarkPrice = (value: unknown): value is BinanceMarkPrice => {
+  if (typeof value !== "object" || value === null) return false;
+  const frame = value as Partial<BinanceMarkPrice>;
+  if (frame.e !== "markPriceUpdate" || !isFiniteNumber(frame.T) || !isFiniteNumber(frame.E)) return false;
+  return isPositiveText(frame.p) && isPositiveText(frame.i) && parseText(frame.r) !== undefined;
 };

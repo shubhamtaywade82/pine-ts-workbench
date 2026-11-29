@@ -3,7 +3,7 @@ import {
   type BinanceSymbol, type ChartInterval, type FeedBar, type KlineRow, type LiveTrade, type MarketStreamCallbacks,
 } from "./public-binance-feed";
 import { BINANCE_FUTURES_MARKET_WS_URL, BINANCE_FUTURES_REST_URL } from "./binance-endpoints";
-import { isBinanceAggTrade, isDepthSnapshot } from "./binance-payloads";
+import { isBinanceAggTrade, isBinanceMarkPrice, isDepthSnapshot } from "./binance-payloads";
 import type { DepthSnapshot } from "./order-book";
 
 /** USDⓈ-M aggregate trade: one or more fills at one price by one taker. Futures have no public per-fill stream. */
@@ -78,6 +78,43 @@ export const openPerpMarketStream = (symbol: BinanceSymbol, interval: ChartInter
     if (parsed.kind === "ping") { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ pong: parsed.pong })); return; }
     if (parsed.kind === "kline") callbacks.onKline(parsed.bar);
     else callbacks.onTrade(parsed.trade);
+  };
+  return () => releaseSocket(socket);
+};
+
+/** `<symbol>@markPrice@1s` frame: mark and index price, current funding rate, next funding time. */
+export interface BinanceMarkPrice { readonly e: "markPriceUpdate"; readonly E: number; readonly p: string; readonly i: string; readonly r: string; readonly T: number }
+
+export interface MarkPrice {
+  mark: number;
+  index: number;
+  /** Funding rate for the current period, as a fraction (0.0001 = 0.01%). */
+  funding: number;
+  nextFundingTime: number;
+  eventTime: number;
+}
+
+export const parseMarkPriceMessage = (raw: string): MarkPrice | null => {
+  try {
+    const data = (JSON.parse(raw) as { data?: unknown }).data;
+    if (!isBinanceMarkPrice(data)) return null;
+    return { mark: Number(data.p), index: Number(data.i), funding: Number(data.r), nextFundingTime: data.T, eventTime: data.E };
+  } catch {
+    return null;
+  }
+};
+
+/** Mark price, index and funding once a second. Returns a function that closes the socket. */
+export const openMarkPriceStream = (symbol: BinanceSymbol, onMark: (mark: MarkPrice) => void, onClose: () => void): (() => void) => {
+  const socket = new WebSocket(`${BINANCE_FUTURES_MARKET_WS_URL}/stream?streams=${symbol.toLowerCase()}@markPrice@1s`);
+  socket.onclose = onClose;
+  socket.onerror = () => { if (socket.readyState === WebSocket.OPEN) closeQuietly(socket); };
+  socket.onmessage = (event) => {
+    const raw = event.data as string;
+    const ping = raw.includes('"ping"') ? parseMarketStreamMessage(raw) : null;
+    if (ping?.kind === "ping") { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ pong: ping.pong })); return; }
+    const mark = parseMarkPriceMessage(raw);
+    if (mark) onMark(mark);
   };
   return () => releaseSocket(socket);
 };

@@ -4,12 +4,15 @@ import type { SimulationState } from "./terminal-simulation";
 import { computeKeyLevels, suggestPlan, type KeyLevel } from "./terminal-key-levels";
 import { planMetrics, planWarnings, type TradePlan } from "./terminal-trade-plan";
 import type { MarketContext } from "./terminal-market-context";
+import { Tev1PlanVerdict } from "./terminal-tev1-pill";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { ROUND_TRIP_COST_BPS } from "./terminal-signal-stats";
 import { fmtP, tickDecimals } from "./terminal-formatters";
 
 interface PlanPanelProps {
   state: SimulationState;
+  symbol: string;
+  isLive: boolean;
   curPrice: number;
   context?: MarketContext;
   mtf: MtfRow[];
@@ -41,7 +44,7 @@ function PlanField({ label, value, onChange, step }: { label: string; value: str
 }
 
 /** Nearest levels around price, and a risk-first planner that draws entry, stop and target on the chart. */
-export function TerminalPlanPanel({ state, curPrice, context, mtf, onFocusPrice, onPlanChange }: PlanPanelProps): React.JSX.Element {
+export function TerminalPlanPanel({ state, symbol, isLive, curPrice, context, mtf, onFocusPrice, onPlanChange }: PlanPanelProps): React.JSX.Element {
   const decimals = tickDecimals(state.tick);
   const floor = Math.floor(state.playhead);
   const levels = computeKeyLevels(state, floor, curPrice);
@@ -96,6 +99,7 @@ export function TerminalPlanPanel({ state, curPrice, context, mtf, onFocusPrice,
           {warnings.map((w) => <div key={w}>⚠ {w}</div>)}
         </div>
       )}
+      {metrics.isValid && <Tev1PlanVerdict plan={plan} symbol={symbol} state={state} context={context} isLive={isLive} />}
       {metrics.isValid && (
         <div className={styles.planOut}>
           <span>Risk</span><b>{metrics.riskPct.toFixed(2)}%</b>

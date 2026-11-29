@@ -6,6 +6,7 @@ import { TerminalDomPanel, TerminalOrderBook } from "./terminal-dom-panel";
 import type { MarketContext } from "./terminal-market-context";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import type { Venue } from "./terminal-venue";
+import type { Tev1Read } from "./terminal-tev1";
 import { TerminalSignalPanel } from "./terminal-signal-panel";
 import { TerminalPlanPanel } from "./terminal-plan-panel";
 import { TerminalAiPanel } from "./terminal-ai-panel";
@@ -26,6 +27,7 @@ interface TerminalSidebarProps {
   venue: Venue;
   /** Symbol as the journal keys it (".P" for perpetuals). */
   journalSymbol: string;
+  tev1?: Tev1Read;
   isLiveFeed: boolean;
   isOpen: boolean;
   onClose: () => void;
@@ -202,7 +204,7 @@ function LiquidityTape({ state, floor }: { state: SimulationState; floor: number
 }
 
 export function TerminalSidebar({
-  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, venue, journalSymbol, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
+  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, venue, journalSymbol, tev1, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
 }: TerminalSidebarProps): React.JSX.Element {
   const [tab, setTab] = useState<"book" | "split" | "levels" | "signals" | "plan" | "ai">("book");
   const [filter, setFilter] = useState<LevelFilter>("all");
@@ -216,7 +218,7 @@ export function TerminalSidebar({
   return (
     <aside className={`${styles.sidebar} ${styles.sidebarMobile} ${isOpen ? styles.sidebarOpen : ""}`}>
       <div className={styles.sbResize} onPointerDown={onResizeStart} title="Drag to resize" />
-      <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} context={context} mtf={mtf} activeInterval={activeInterval} onClose={onClose} />
+      <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} context={context} mtf={mtf} activeInterval={activeInterval} tev1={tev1} onClose={onClose} />
       <div className={styles.tabBar}>
         {(["book", "split", "levels", "signals", "plan", "ai"] as const).map((t) => (
           <button
@@ -230,7 +232,7 @@ export function TerminalSidebar({
         ))}
       </div>
       {tab === "ai" && <TerminalAiPanel state={state} symbol={journalSymbol} curPrice={curPrice} context={context} mtf={mtf} insights={insights} />}
-      {tab === "plan" && <TerminalPlanPanel state={state} curPrice={curPrice} context={context} mtf={mtf} onFocusPrice={onFocusPrice} onPlanChange={onPlanChange} />}
+      {tab === "plan" && <TerminalPlanPanel state={state} symbol={symbol} isLive={isLiveFeed} curPrice={curPrice} context={context} mtf={mtf} onFocusPrice={onFocusPrice} onPlanChange={onPlanChange} />}
       {tab === "signals" && <TerminalSignalPanel state={state} symbol={symbol} venue={venue} isLive={isLiveFeed} />}
       {(tab === "split" || tab === "levels") && (
         <>

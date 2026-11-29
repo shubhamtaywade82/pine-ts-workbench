@@ -6,6 +6,8 @@ import type { LiveStatus } from "./use-binance-live";
 import type { MarketContext } from "./terminal-market-context";
 import { ContextBadge } from "./terminal-context-badge";
 import type { Venue } from "./terminal-venue";
+import type { MarkPrice } from "@/lib/binance-perp-feed";
+import { DerivsChips } from "./terminal-derivs-chips";
 import { SECOND_TF, TERMINAL_SYMBOLS } from "./terminal-types";
 
 const LIVE_STATUS_LABEL: Record<LiveStatus, string> = {
@@ -77,6 +79,7 @@ interface TerminalHeaderProps {
   context?: MarketContext;
   onSymbolChange: (symbol: string) => void;
   venue: Venue;
+  mark?: MarkPrice;
   onVenueChange: (venue: Venue) => void;
   currentTime: number;
   isSoundOn: boolean;
@@ -93,7 +96,7 @@ interface TerminalHeaderProps {
 }
 
 export function TerminalHeader({
-  curPrice, priceDecimals, openPrice, timeframe, symbol, venue, onVenueChange, context, onSymbolChange, currentTime, isSoundOn, isHalted,
+  curPrice, priceDecimals, openPrice, timeframe, symbol, venue, mark, onVenueChange, context, onSymbolChange, currentTime, isSoundOn, isHalted,
   isLiveFeed, liveStatus, onRetry, levelCount, onTimeframeChange,
   onToggleSound, onToggleKill, onToggleLiveFeed, onToggleSidebar,
 }: TerminalHeaderProps): React.JSX.Element {
@@ -126,6 +129,7 @@ export function TerminalHeader({
           {isUp ? "+" : ""}{pct.toFixed(2)}%
         </span>
       </div>
+      {venue === "perp" && <DerivsChips mark={mark} last={curPrice} decimals={priceDecimals} />}
       <div className={styles.tfs} role="tablist" aria-label="Timeframe">
         {(venue === "perp" ? [1, 5, 15, 60] : [SECOND_TF, 1, 5, 15, 60]).map((tf) => (
           <button
