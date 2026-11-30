@@ -15,6 +15,9 @@ export const MIN_SAMPLES = 20;
 
 const BPS = 10_000;
 const WILSON_Z = 1.96;
+// About 70 signal types x 2 sides are judged at once, so a 95% bar passes several by luck on every chart.
+// z = 3.29 is a two-sided 0.1% bar, roughly 5% shared across ~50 tests (Bonferroni).
+const EDGE_Z = 3.29;
 // Rolling baselines inside the detectors need this many bars before they can fire.
 const WARMUP_BARS = 20;
 // The bias badge is re-read on a rolling window of recent bars, every few bars: a full re-analysis per bar would be quadratic.
@@ -38,7 +41,7 @@ export interface SignalStat {
   baselineHitPct: number;
   ciLowPct: number;
   ciHighPct: number;
-  /** The base rate lies outside the signal's 95% confidence interval. */
+  /** The base rate lies outside the signal's win-rate interval at the family-wide EDGE_Z bar, not just 95%. */
   isSignificant: boolean;
   /** Both halves of the history beat (or both lag) the base rate. */
   isConsistent: boolean;
@@ -88,16 +91,42 @@ export function collectSignals(bars: Bar[], count: number, includeBias: boolean 
 export const netBps = (bars: Bar[], idx: number, horizon: number, dir: 1 | -1, costBps: number): number =>
   (dir * (bars[idx + horizon].c - bars[idx].c) / bars[idx].c) * BPS - costBps;
 
+export interface BracketPlan {
+  atr: number;
+  stopAtr: number;
+  targetAtr: number;
+  maxBars: number;
+  costBps: number;
+}
+
+/**
+ * Net bps of a trade entered at the close of `idx` with a stop and target `stopAtr`/`targetAtr` ATRs away, exited at the
+ * close of bar `idx + maxBars` if neither is touched. A bar that touches both counts as the stop: intrabar order is unknown.
+ */
+export function bracketNetBps(bars: Bar[], idx: number, dir: 1 | -1, plan: BracketPlan): number {
+  const entry = bars[idx].c;
+  const stop = entry - dir * plan.stopAtr * plan.atr;
+  const target = entry + dir * plan.targetAtr * plan.atr;
+  const toBps = (exit: number): number => ((dir * (exit - entry)) / entry) * BPS - plan.costBps;
+  const last = Math.min(idx + plan.maxBars, bars.length - 1);
+  for (let i = idx + 1; i <= last; i++) {
+    const { h, l } = bars[i];
+    if (dir === 1 ? l <= stop : h >= stop) return toBps(stop);
+    if (dir === 1 ? h >= target : l <= target) return toBps(target);
+  }
+  return toBps(bars[last].c);
+}
+
 const mean = (values: number[]): number => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
 const winShare = (values: number[]): number => (values.length ? (values.filter((v) => v > 0).length / values.length) * 100 : 0);
 
-/** 95% Wilson interval for a win rate, in percent. Stays sane at small n, unlike the normal approximation. */
-export function wilsonInterval(wins: number, n: number): [number, number] {
+/** Wilson interval for a win rate at `z` (95% by default), in percent. Stays sane at small n, unlike the normal approximation. */
+export function wilsonInterval(wins: number, n: number, z: number = WILSON_Z): [number, number] {
   if (n === 0) return [0, 100];
   const p = wins / n;
-  const z2 = WILSON_Z ** 2;
+  const z2 = z ** 2;
   const centre = (p + z2 / (2 * n)) / (1 + z2 / n);
-  const half = (WILSON_Z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+  const half = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
   return [(centre - half) * 100, (centre + half) * 100];
 }
 
@@ -105,13 +134,14 @@ export function wilsonInterval(wins: number, n: number): [number, number] {
 export function summariseReturns(name: string, dir: 1 | -1, returns: number[], baseline: number[]): SignalStat {
   const wins = returns.filter((r) => r > 0).length;
   const [ciLowPct, ciHighPct] = wilsonInterval(wins, returns.length);
+  const [edgeLowPct, edgeHighPct] = wilsonInterval(wins, returns.length, EDGE_Z);
   const baselineHitPct = winShare(baseline);
   const middle = Math.floor(returns.length / 2);
   const first = winShare(returns.slice(0, middle)) - baselineHitPct;
   const second = winShare(returns.slice(middle)) - baselineHitPct;
   return {
     name, dir, n: returns.length, hitPct: winShare(returns), avgNetBps: mean(returns), baselineHitPct, ciLowPct, ciHighPct,
-    isSignificant: returns.length > 0 && (baselineHitPct < ciLowPct || baselineHitPct > ciHighPct),
+    isSignificant: returns.length > 0 && (baselineHitPct < edgeLowPct || baselineHitPct > edgeHighPct),
     isConsistent: middle > 0 && Math.sign(first) === Math.sign(second),
   };
 }

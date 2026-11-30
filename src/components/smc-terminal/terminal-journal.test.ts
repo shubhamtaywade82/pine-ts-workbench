@@ -130,7 +130,7 @@ describe("learned record", () => {
   });
 
   it("should prefer the journal once it has enough outcomes of its own", () => {
-    const winningLive = summariseReturns("BOS", 1, Array.from({ length: 30 }, (_, i) => (i % 5 === 0 ? -5 : 40)), baseline);
+    const winningLive = summariseReturns("BOS", 1, Array.from({ length: 40 }, (_, i) => (i % 10 === 0 ? -5 : 40)), baseline);
     const record = combinedRecord({ stat: winningLive, standing: standingOf(winningLive), source: "journal" }, losingHistory);
     expect(record.source).toBe("journal");
     expect(record.standing).toBe("proven");

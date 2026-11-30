@@ -33,7 +33,6 @@ const Y = (p: number, v: ViewportState, l: PlotLayout): number =>
   l.y + ((v.maxP - p) / (v.maxP - v.minP)) * l.h;
 
 const TARGET_AXIS_LINES = 10;
-const INHERITED_FADE_PX = 60;
 
 /** Round 1/2/5 x 10^n step giving ~TARGET_AXIS_LINES lines, never finer than one tick. */
 function niceAxisStep(range: number, tick: number): number {
@@ -117,35 +116,21 @@ function drawRails(ctx: SceneContext, state: SimulationState, floor: number, par
     const x0 = Math.max(layout.x, x0Birth);
     const x1 = layout.r;
     const xn = b.size / NORMAL;
-    const th = clamp((1 + clamp(xn - 4, 0, 8) * 0.5) * params.rayScale, 0.5, 8);
+    // Hairlines, not bars: thick glowing rails across the plot buried the candles under the book's walls.
+    const th = clamp((1 + clamp(xn - 4, 0, 8) * 0.15) * params.rayScale, 0.5, 2.5);
     const ageF = clamp(1 - (floor - b.born) / 140, 0.55, 1);
-    const al = (0.3 + clamp(xn / 12, 0, 1) * 0.5) * ageF;
+    const al = (0.2 + clamp(xn / 12, 0, 1) * 0.35) * ageF;
     const col = b.side === "bid" ? theme.bid : theme.ask;
-    c.save();
-    if (xn >= 6 && params.glow > 0) {
-      c.shadowBlur = params.glow * 14;
-      c.shadowColor = col;
-    }
-    // A rail whose real start is unknown fades in from its first-seen point instead of claiming a start it doesn't have.
-    if (b.inherited) {
-      const fade = c.createLinearGradient(x0, 0, x0 + INHERITED_FADE_PX, 0);
-      fade.addColorStop(0, rgba(col, 0));
-      fade.addColorStop(1, rgba(col, al));
-      c.strokeStyle = fade;
-    } else c.strokeStyle = rgba(col, al);
+    // Faint where the wall began, full strength where it meets the ladder: the eye follows it to the size tag.
+    const fade = c.createLinearGradient(x0, 0, x1, 0);
+    fade.addColorStop(0, rgba(col, b.inherited ? 0 : al * 0.35));
+    fade.addColorStop(1, rgba(col, al));
+    c.strokeStyle = fade;
     c.lineWidth = th;
-    c.lineCap = "round";
     c.beginPath();
-    c.moveTo(x0, y);
-    c.lineTo(x1, y);
+    c.moveTo(x0, Math.round(y) + 0.5);
+    c.lineTo(x1, Math.round(y) + 0.5);
     c.stroke();
-    c.restore();
-    if (!b.inherited) {
-      c.fillStyle = rgba(col, 0.9);
-      c.beginPath();
-      c.arc(x0, y, Math.min(3, th), 0, 7);
-      c.fill();
-    }
     hits.push({ price: p, y, x0, x1, size: b.size, side: b.side, born: b.born, inherited: b.inherited });
   }
   return hits;
