@@ -70,6 +70,10 @@
 .tfs { display: flex; gap: 3px; background: var(--bg1); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
 .tfBtn { font-family: "IBM Plex Mono", monospace; font-size: 11px; padding: 4px 9px; border-radius: 5px; color: var(--muted); cursor: pointer; }
 .tfBtnOn { background: var(--overlay); color: var(--cyan); box-shadow: inset 0 0 0 1px rgba(63,193,255,.35); }
+.tfMenu { left: auto; right: 0; min-width: 130px; }
+.tfItemRow { display: flex; align-items: center; gap: 2px; }
+.tfStar { width: 28px; padding: 6px 0; border-radius: 6px; color: var(--amber); font-size: 13px; cursor: pointer; }
+.tfStar:hover { background: var(--overlay); }
 
 .clock { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); }
 .badgeDry {

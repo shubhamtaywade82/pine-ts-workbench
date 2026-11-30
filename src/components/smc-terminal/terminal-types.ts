@@ -7,9 +7,16 @@ export const START_PLAY = 200;
 export const MAX_BARS = 900;
 // Timeframes are keyed in minutes, so the 1-second interval is a fractional minute.
 export const SECOND_TF = 1 / 60;
-export const TF_MS: Record<number, number> = { [SECOND_TF]: 1e3, 1: 60e3, 5: 300e3, 15: 900e3, 60: 3600e3 };
+// Every kline interval Binance serves; 1s exists on spot only.
+export const TF_TO_INTERVAL: Record<number, ChartInterval> = {
+  [SECOND_TF]: "1s", 1: "1m", 3: "3m", 5: "5m", 15: "15m", 30: "30m", 60: "1h", 120: "2h", 240: "4h",
+  1440: "1d", 10080: "1w", 43200: "1M",
+};
+export const TF_MS: Record<number, number> = Object.fromEntries(
+  Object.entries(TF_TO_INTERVAL).map(([tf, interval]) => [tf, INTERVAL_MS[interval]]),
+);
 
-import { SUPPORTED_SYMBOLS } from "@/lib/public-binance-feed";
+import { INTERVAL_MS, SUPPORTED_SYMBOLS, type ChartInterval } from "@/lib/public-binance-feed";
 
 // Crypto only: the terminal needs the Binance depth and trade feeds, which the Indian-market entries don't have.
 export const TERMINAL_SYMBOLS = SUPPORTED_SYMBOLS.filter((s) => s.provider === "binance");

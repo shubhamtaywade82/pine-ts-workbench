@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  fetchHistoricalBars, type ChartInterval, type FeedBar,
+  fetchHistoricalBars, type FeedBar,
 } from "@/lib/public-binance-feed";
 import { subscribeBook, subscribeDepthWalls, type BookSubscription, type WallsSubscription } from "@/lib/depth-feed-browser";
 import { wallOptionsFor, type BookView, type Wall, type WallFrame } from "@/lib/depth-walls";
 import { LevelActivity, type ActivityLevel, type LevelFlow } from "@/lib/level-activity";
-import { SECOND_TF, type Bar, type MarketEvent } from "./terminal-types";
+import { TF_TO_INTERVAL, type Bar, type MarketEvent } from "./terminal-types";
 import { VENUE_FEEDS, type Venue } from "./terminal-venue";
 import { buildIntraBarPath } from "./terminal-simulation";
 
@@ -20,10 +20,6 @@ interface LiveFeedCallbacks {
   onLiveKline: (bar: Bar) => void;
   onTapeEvent: (event: Omit<MarketEvent, "bar">) => void;
 }
-
-export const TF_TO_INTERVAL: Record<number, ChartInterval> = {
-  [SECOND_TF]: "1s", 1: "1m", 5: "5m", 15: "15m", 60: "1h",
-};
 
 /** Real aggressive-buy share from taker volume; falls back to a candle-colour guess when absent. */
 function buyRatio(bar: FeedBar): number {

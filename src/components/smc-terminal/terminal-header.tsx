@@ -8,7 +8,10 @@ import { ContextBadge } from "./terminal-context-badge";
 import type { Venue } from "./terminal-venue";
 import type { MarkPrice } from "@/lib/binance-perp-feed";
 import { DerivsChips } from "./terminal-derivs-chips";
-import { SECOND_TF, TERMINAL_SYMBOLS } from "./terminal-types";
+import { SECOND_TF, TERMINAL_SYMBOLS, TF_TO_INTERVAL } from "./terminal-types";
+
+const SPOT_TFS = Object.keys(TF_TO_INTERVAL).map(Number).sort((a, b) => a - b);
+const PERP_TFS = SPOT_TFS.filter((tf) => tf !== SECOND_TF);
 
 const LIVE_STATUS_LABEL: Record<LiveStatus, string> = {
   live: "● LIVE BINANCE",
@@ -17,18 +20,23 @@ const LIVE_STATUS_LABEL: Record<LiveStatus, string> = {
   failed: "⚠ OFFLINE · RETRY",
 };
 
+/** Calls `close` on Escape or a pointer press outside `ref` while `isOpen`. */
+function useDismiss(isOpen: boolean, ref: React.RefObject<HTMLElement | null>, close: () => void): void {
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onEvent = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) close(); };
+    document.addEventListener("pointerdown", onEvent);
+    document.addEventListener("keydown", onEvent);
+    return () => { document.removeEventListener("pointerdown", onEvent); document.removeEventListener("keydown", onEvent); };
+    // `close` is a fresh closure each render but always does the same thing.
+  }, [isOpen, ref]);
+}
+
 function SymbolPicker({ symbol, venue, onChange }: { symbol: string; venue: Venue; onChange: (symbol: string) => void }): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const current = TERMINAL_SYMBOLS.find((s) => s.ticker === symbol);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !rootRef.current?.contains(e.target as Node)) setIsOpen(false); };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
-  }, [isOpen]);
+  useDismiss(isOpen, rootRef, () => setIsOpen(false));
 
   return (
     <div className={styles.symPicker} ref={rootRef}>
@@ -46,6 +54,91 @@ function SymbolPicker({ symbol, venue, onChange }: { symbol: string; venue: Venu
                 <span className={styles.symName}>{s.displayName}</span>
                 <span className={styles.symTag}>{venue === "perp" ? "PERP" : "SPOT"}</span>
                 <span className={styles.symCheck}>{s.ticker === symbol ? "✓" : ""}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const FAVORITE_TFS_KEY = "smc-terminal:tf-favorites:v1";
+const DEFAULT_FAVORITE_TFS = [SECOND_TF, 1, 5, 15, 60];
+// Each switch refetches history; a trackpad flick fires dozens of wheel events, so only one step per window.
+const WHEEL_STEP_MS = 180;
+
+function loadFavoriteTfs(): number[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(FAVORITE_TFS_KEY) ?? "null");
+    return Array.isArray(parsed) ? parsed.filter((tf): tf is number => typeof tf === "number") : DEFAULT_FAVORITE_TFS;
+  } catch {
+    return DEFAULT_FAVORITE_TFS;
+  }
+}
+
+function useFavoriteTfs(): [number[], (tf: number) => void] {
+  const [favorites, setFavorites] = useState<number[]>(DEFAULT_FAVORITE_TFS);
+  useEffect(() => setFavorites(loadFavoriteTfs()), []);
+  const toggle = (tf: number): void => setFavorites((current) => {
+    const next = current.includes(tf) ? current.filter((f) => f !== tf) : [...current, tf];
+    try { window.localStorage.setItem(FAVORITE_TFS_KEY, JSON.stringify(next)); } catch { /* favourites simply will not persist */ }
+    return next;
+  });
+  return [favorites, toggle];
+}
+
+/** Steps `onChange` through `options` as the wheel turns over `ref`, one step per WHEEL_STEP_MS. */
+function useWheelStep(ref: React.RefObject<HTMLElement | null>, options: number[], value: number, onChange: (next: number) => void): void {
+  const latest = useRef({ options, value, onChange, lastStep: 0 });
+  useEffect(() => { latest.current = { ...latest.current, options, value, onChange }; });
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+    // Native listener: React's onWheel is passive, so it cannot stop the page scrolling underneath.
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      const w = latest.current;
+      if (e.deltaY === 0 || e.timeStamp - w.lastStep < WHEEL_STEP_MS) return;
+      const next = w.options[w.options.indexOf(w.value) + Math.sign(e.deltaY)];
+      if (next === undefined) return;
+      w.lastStep = e.timeStamp;
+      w.onChange(next);
+    };
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => root.removeEventListener("wheel", onWheel);
+  }, [ref]);
+}
+
+/** Starred timeframes inline, the rest in a dropdown; the mouse wheel over the strip steps through all of them. */
+function TimeframePicker({ timeframes, timeframe, onChange }: { timeframes: number[]; timeframe: number; onChange: (tf: number) => void }): React.JSX.Element {
+  const [isOpen, setIsOpen] = useState(false);
+  const [favorites, toggleFavorite] = useFavoriteTfs();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useDismiss(isOpen, rootRef, () => setIsOpen(false));
+  useWheelStep(rootRef, timeframes, timeframe, onChange);
+
+  const inline = timeframes.filter((tf) => favorites.includes(tf) || tf === timeframe);
+  return (
+    <div className={`${styles.tfs} ${styles.symPicker}`} ref={rootRef} role="tablist" aria-label="Timeframe" title="Scroll to change timeframe">
+      {inline.map((tf) => (
+        <button key={tf} type="button" className={`${styles.tfBtn} ${timeframe === tf ? styles.tfBtnOn : ""}`} onClick={() => onChange(tf)}>
+          {fmtTf(tf)}
+        </button>
+      ))}
+      <button type="button" className={styles.tfBtn} aria-haspopup="listbox" aria-expanded={isOpen} aria-label="All timeframes" onClick={() => setIsOpen((open) => !open)}>
+        {isOpen ? "▴" : "▾"}
+      </button>
+      {isOpen && (
+        <ul className={`${styles.symMenu} ${styles.tfMenu}`} role="listbox" aria-label="All timeframes">
+          {timeframes.map((tf) => (
+            <li key={tf} role="option" aria-selected={tf === timeframe} className={styles.tfItemRow}>
+              <button type="button" className={`${styles.symItem} ${tf === timeframe ? styles.symItemOn : ""}`} onClick={() => { onChange(tf); setIsOpen(false); }}>
+                <span className={styles.symName}>{fmtTf(tf)}</span>
+              </button>
+              <button type="button" className={styles.tfStar} aria-pressed={favorites.includes(tf)} aria-label={`Show ${fmtTf(tf)} in the bar`} onClick={() => toggleFavorite(tf)}>
+                {favorites.includes(tf) ? "★" : "☆"}
               </button>
             </li>
           ))}
@@ -130,18 +223,7 @@ export function TerminalHeader({
         </span>
       </div>
       {venue === "perp" && <DerivsChips mark={mark} last={curPrice} decimals={priceDecimals} />}
-      <div className={styles.tfs} role="tablist" aria-label="Timeframe">
-        {(venue === "perp" ? [1, 5, 15, 60] : [SECOND_TF, 1, 5, 15, 60]).map((tf) => (
-          <button
-            key={tf}
-            type="button"
-            className={`${styles.tfBtn} ${timeframe === tf ? styles.tfBtnOn : ""}`}
-            onClick={() => onTimeframeChange(tf)}
-          >
-            {fmtTf(tf)}
-          </button>
-        ))}
-      </div>
+      <TimeframePicker timeframes={venue === "perp" ? PERP_TFS : SPOT_TFS} timeframe={timeframe} onChange={onTimeframeChange} />
       <div style={{ flex: 1 }} />
       <span className={styles.clock}>{currentTime ? fmtT(currentTime) : "—"} · {isLiveFeed ? "live ws" : "sim"}</span>
       <button

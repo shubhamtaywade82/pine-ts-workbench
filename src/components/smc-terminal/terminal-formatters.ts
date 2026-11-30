@@ -1,3 +1,5 @@
+import { TF_TO_INTERVAL } from "./terminal-types";
+
 /** Decimal places needed to show multiples of `tick` exactly (0.01 -> 2, 0.001 -> 3). */
 export const tickDecimals = (tick: number): number =>
   Math.min(8, Math.max(0, Math.ceil(-Math.log10(tick) - 1e-9)));
@@ -18,10 +20,7 @@ export const fmtT = (t: number): string => {
 };
 
 /** Minutes-keyed timeframe as a chart label: 1s, 5m, 1h. */
-export const fmtTf = (tf: number): string => {
-  if (tf < 1) return `${Math.round(tf * 60)}s`;
-  return tf >= 60 ? `${tf / 60}h` : `${tf}m`;
-};
+export const fmtTf = (tf: number): string => TF_TO_INTERVAL[tf] ?? (tf >= 60 ? `${tf / 60}h` : `${tf}m`);
 
 export const fmtTs = (t: number): string => `${fmtT(t)}:${String(new Date(t).getSeconds()).padStart(2, "0")}`;
 
@@ -29,7 +28,8 @@ export const fmtAge = (bars: number, tf: number): string => {
   const m = bars * tf;
   if (m < 1) return tf < 1 ? `${Math.round(m * 60)}s` : "<1m";
   if (m < 60) return m + "m";
-  return (m / 60).toFixed(1) + "h";
+  if (m < 1440) return (m / 60).toFixed(1) + "h";
+  return (m / 1440).toFixed(1) + "d";
 };
 
 export function hexRGB(h: string): [number, number, number] {

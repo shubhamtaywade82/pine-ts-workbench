@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import styles from "./smc-terminal.module.css";
 import {
   SECOND_TF,
-  DEFAULT_SYMBOL, LEGEND_ITEMS, TERMINAL_SYMBOLS, TF_MS, THEMES, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
+  DEFAULT_SYMBOL, LEGEND_ITEMS, TERMINAL_SYMBOLS, TF_MS, TF_TO_INTERVAL, THEMES, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
   type ThemeColors, type ToastItem, type ViewportState,
 } from "./terminal-types";
 import {
@@ -24,7 +24,7 @@ import { useAutoInsights } from "./use-auto-insights";
 import { TerminalSidebar } from "./terminal-sidebar";
 import { TerminalDeck } from "./terminal-deck";
 import { useTerminalGestures } from "./use-terminal-gestures";
-import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
+import { useBinanceLive } from "./use-binance-live";
 import { scopeSymbol, type Venue } from "./terminal-venue";
 import { usePerpInfo } from "./use-perp-info";
 import { useHtfLevels } from "./use-htf-levels";

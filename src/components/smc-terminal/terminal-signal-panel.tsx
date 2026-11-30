@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { fetchDeepHistoryBars } from "@/lib/public-binance-feed";
 import styles from "./smc-terminal.module.css";
 import type { SimulationState } from "./terminal-simulation";
-import type { Bar } from "./terminal-types";
-import { TF_TO_INTERVAL, convertBars } from "./use-binance-live";
+import { TF_TO_INTERVAL, type Bar } from "./terminal-types";
+import { convertBars } from "./use-binance-live";
 import { VENUE_FEEDS, type Venue } from "./terminal-venue";
 import {
   HORIZONS, MIN_SAMPLES, ROUND_TRIP_COST_BPS, evaluateSignals, verdictOf, type SignalStat, type SignalVerdict,
