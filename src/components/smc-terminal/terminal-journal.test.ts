@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { Bar } from "./terminal-types";
 import { detectTriggers, EMPTY_TRIGGER_STATE } from "./terminal-triggers";
 import {
-  JOURNAL_KEY, addEvents, journalFeed, eventId, loadJournal, resolveOutcomes, saveJournal, standingOf, trackRecord, type JournalEvent,
+  JOURNAL_KEY, addEvents, combinedRecord, journalFeed, eventId, loadJournal, resolveOutcomes, saveJournal, standingOf, trackRecord, type JournalEvent,
 } from "./terminal-journal";
 import { summariseReturns } from "./terminal-signal-stats";
 
@@ -115,5 +115,30 @@ describe("journal", () => {
     const first = journalFeed([], { tf: 5, closed: bars, triggers: [] }, "SOLUSDT");
     expect(first.next).toEqual([]);
     expect(first.alertable).toEqual([]);
+  });
+});
+
+describe("learned record", () => {
+  const baseline = Array.from({ length: 200 }, (_, i) => (i % 2 ? 5 : -5));
+  const losingHistory = summariseReturns("BOS", 1, Array.from({ length: 40 }, (_, i) => (i % 4 === 0 ? 10 : -30)), baseline);
+  const fewLive = { stat: summariseReturns("BOS", 1, [5, -5, 8], baseline), standing: "learning" as const, source: "journal" as const };
+
+  it("should judge a signal on the loaded history while the journal is still learning", () => {
+    const record = combinedRecord(fewLive, losingHistory);
+    expect(record.source).toBe("history");
+    expect(record.standing).toBe("quiet");
+  });
+
+  it("should prefer the journal once it has enough outcomes of its own", () => {
+    const winningLive = summariseReturns("BOS", 1, Array.from({ length: 30 }, (_, i) => (i % 5 === 0 ? -5 : 40)), baseline);
+    const record = combinedRecord({ stat: winningLive, standing: standingOf(winningLive), source: "journal" }, losingHistory);
+    expect(record.source).toBe("journal");
+    expect(record.standing).toBe("proven");
+  });
+
+  it("should stay with the journal when the history has too few trades to judge", () => {
+    const thinHistory = summariseReturns("BOS", 1, [-30, -30, -30], baseline);
+    expect(combinedRecord(fewLive, thinHistory)).toBe(fewLive);
+    expect(combinedRecord(fewLive, undefined)).toBe(fewLive);
   });
 });

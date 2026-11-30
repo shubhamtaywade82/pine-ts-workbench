@@ -11,13 +11,15 @@ const MIN_TRADES_TO_HIDE = 15;
 const MAX_ZONE_ATR = 3;
 const ATR_LEN = 14;
 
-let cache: { bars: Bar[]; count: number; stats: Map<string, SignalStat> } | undefined;
+// Keyed by bar array: the chart and each watched timeframe hold their own, and a single slot made them evict each other.
+const cache = new WeakMap<Bar[], { count: number; stats: Map<string, SignalStat> }>();
 
 /** Back-test of every signal over the loaded bars, computed once per closed bar and shared by the chart and tooltips. */
 export function historyStats(bars: Bar[], count: number): Map<string, SignalStat> {
-  if (cache && cache.bars === bars && cache.count === count) return cache.stats;
+  const hit = cache.get(bars);
+  if (hit && hit.count === count) return hit.stats;
   const stats = new Map(evaluateSignals(bars, count, HISTORY_HORIZON).map((s) => [`${s.name}|${s.dir}`, s]));
-  cache = { bars, count, stats };
+  cache.set(bars, { count, stats });
   return stats;
 }
 

@@ -1,10 +1,12 @@
 import type { Bar } from "./terminal-types";
 import type { DetectedTrigger } from "./terminal-triggers";
+import { historyStats } from "./terminal-focus";
 import { MIN_SAMPLES, baselineReturns, netBps, summariseReturns, verdictOf, ROUND_TRIP_COST_BPS, type SignalStat } from "./terminal-signal-stats";
 
 export const OUTCOME_HORIZONS = [6, 12] as const;
 export const JOURNAL_KEY = "smc-terminal:journal:v1";
-const MAX_EVENTS = 600;
+// About ten days of every watched timeframe: 600 rolled over in under two, before most triggers reached MIN_SAMPLES.
+const MAX_EVENTS = 3000;
 // A trigger is only muted after this many resolved outcomes: fewer than that is noise, not a verdict.
 export const MIN_TO_MUTE = 30;
 
@@ -24,6 +26,8 @@ export type Standing = "learning" | "proven" | "unproven" | "quiet";
 export interface TrackRecord {
   stat: SignalStat;
   standing: Standing;
+  /** Live outcomes from this journal, or the back-test of the same signal over the loaded bars. */
+  source: "journal" | "history";
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
@@ -87,7 +91,21 @@ export function trackRecord(journal: JournalEvent[], kind: string, dir: 1 | -1, 
     .filter((e) => e.kind === kind && e.dir === dir && e.symbol === scope.symbol && e.tf === scope.tf && e.outcomes[horizon] !== undefined)
     .map((e) => e.outcomes[horizon] as number);
   const stat = summariseReturns(kind, dir, returns, baselineReturns(bars, count, horizon, dir, ROUND_TRIP_COST_BPS));
-  return { stat, standing: standingOf(stat) };
+  return { stat, standing: standingOf(stat), source: "journal" };
+}
+
+/**
+ * The journal's record once it holds enough outcomes; until then the same signal's back-test on the loaded history,
+ * so a signal that has lost after fees for hundreds of bars is muted from the first session instead of after weeks.
+ */
+export function combinedRecord(live: TrackRecord, history: SignalStat | undefined): TrackRecord {
+  if (live.stat.n >= MIN_SAMPLES || !history || history.n < MIN_SAMPLES) return live;
+  return { stat: history, standing: standingOf(history), source: "history" };
+}
+
+/** What the terminal has learned about one trigger on this symbol and timeframe, from the journal or the loaded history. */
+export function learnedRecord(journal: JournalEvent[], kind: string, dir: 1 | -1, scope: { symbol: string; tf: number }, bars: Bar[], count: number): TrackRecord {
+  return combinedRecord(trackRecord(journal, kind, dir, scope, bars, count), historyStats(bars, count).get(`${kind}|${dir}`));
 }
 
 export interface FeedTrigger extends DetectedTrigger {
@@ -113,7 +131,7 @@ export function journalFeed(
   const fresh = feed.triggers.map((t) => ({ event: { kind: t.kind, dir: t.dir, t: t.t, price: t.price, id: eventId(symbol, feed.tf, t), ...scope, atr, outcomes: {} } as JournalEvent, barsAgo: t.barsAgo }));
   const next = resolveOutcomes(addEvents(journal, fresh.map((f) => f.event)), feed.closed, feed.closed.length, scope);
   const alertable = fresh
-    .filter((f) => f.barsAgo <= 1 && trackRecord(next, f.event.kind, f.event.dir, scope, feed.closed, feed.closed.length).standing !== "quiet")
+    .filter((f) => f.barsAgo <= 1 && learnedRecord(next, f.event.kind, f.event.dir, scope, feed.closed, feed.closed.length).standing !== "quiet")
     .map((f) => f.event);
   return { next, alertable };
 }

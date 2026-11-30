@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import styles from "./smc-terminal.module.css";
 import type { AutoInsights } from "./use-auto-insights";
 import { useAiUsage } from "./use-ai-usage";
-import { trackRecord, type JournalEvent, type Standing } from "./terminal-journal";
+import { learnedRecord, type JournalEvent, type Standing } from "./terminal-journal";
 import type { Bar } from "./terminal-types";
 import type { UsageSettings } from "./terminal-ai-usage";
 import { fmtT } from "./terminal-formatters";
@@ -23,19 +23,19 @@ function Scoreboard({ journal, scope }: { journal: JournalEvent[]; scope: Scope 
   const rows = useMemo(() => {
     const keys = new Map<string, { kind: string; dir: 1 | -1 }>();
     for (const e of journal) if (e.symbol === scope.symbol && e.tf === scope.tf) keys.set(`${e.kind}|${e.dir}`, { kind: e.kind, dir: e.dir });
-    return [...keys.values()].map(({ kind, dir }) => trackRecord(journal, kind, dir, scope, scope.bars, scope.count));
+    return [...keys.values()].map(({ kind, dir }) => learnedRecord(journal, kind, dir, scope, scope.bars, scope.count));
   }, [journal, scope]);
   if (rows.length === 0) return <div className={styles.sigIntro}>No triggers yet on this symbol and timeframe. They are logged as bars close.</div>;
   return (
     <>
       <div className={`${styles.sigRow} ${styles.sigHead}`}><span>TRIGGER</span><span>N</span><span>WIN</span><span>BASE</span><span>NET bps</span><span>STANDING</span></div>
-      {rows.map(({ stat, standing }) => (
+      {rows.map(({ stat, standing, source }) => (
         <div key={`${stat.name}${stat.dir}`} className={styles.sigRow}>
           <span className={stat.dir === 1 ? styles.up : styles.dn}>{stat.name} {stat.dir === 1 ? "▲" : "▼"}</span>
           <span>{stat.n}</span><span>{stat.n ? `${stat.hitPct.toFixed(0)}%` : "–"}</span>
           <span className={styles.sigMuted}>{stat.n ? `${stat.baselineHitPct.toFixed(0)}%` : "–"}</span>
           <span className={stat.avgNetBps >= 0 ? styles.up : styles.dn}>{stat.n ? stat.avgNetBps.toFixed(0) : "–"}</span>
-          <span className={`${styles.verdict} ${STANDING_CLASS[standing]}`}>{STANDING_LABEL[standing]}</span>
+          <span className={`${styles.verdict} ${STANDING_CLASS[standing]}`} title={source === "history" ? "Judged on the loaded history until the journal has its own outcomes" : "Judged on this journal's live outcomes"}>{STANDING_LABEL[standing]}{source === "history" ? " · H" : ""}</span>
         </div>
       ))}
     </>

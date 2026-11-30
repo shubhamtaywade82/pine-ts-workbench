@@ -9,7 +9,7 @@ import type { MtfRow } from "./use-multi-timeframe-bias";
 import { alignmentOf } from "./terminal-context-badge";
 import { computeKeyLevels } from "./terminal-key-levels";
 import { detectTriggers, EMPTY_TRIGGER_STATE, type TriggerState } from "./terminal-triggers";
-import { addEvents, eventId, journalFeed, loadJournal, resolveOutcomes, saveJournal, trackRecord, type JournalEvent } from "./terminal-journal";
+import { addEvents, eventId, journalFeed, loadJournal, resolveOutcomes, saveJournal, learnedRecord, type JournalEvent } from "./terminal-journal";
 import { buildAiSnapshot } from "./terminal-ai-snapshot";
 import { DEFAULT_EXPLAIN_MODEL, readExplainStream } from "@/lib/ai-explain";
 import { canAutoRun, loadUsage, loadUsageSettings, summariseUsage } from "./terminal-ai-usage";
@@ -113,7 +113,7 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
     const fresh: JournalEvent[] = detection.triggers.map((t) => ({ ...t, id: eventId(symbol, tf, t), symbol, tf, atr, outcomes: {} }));
     const next = resolveOutcomes(addEvents(journalRef.current, fresh), bars, closedBars, { symbol, tf });
     if (fresh.length > 0 || next.some((e, i) => e !== journalRef.current[i])) commit(next);
-    const worth = fresh.filter((e) => trackRecord(next, e.kind, e.dir, { symbol, tf }, bars, closedBars).standing !== "quiet");
+    const worth = fresh.filter((e) => learnedRecord(next, e.kind, e.dir, { symbol, tf }, bars, closedBars).standing !== "quiet");
     if (worth.length > 0) setUnread((n) => n + worth.length);
   }, [closedBars, state.bars, isLive, symbol, tf]);
 
