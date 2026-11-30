@@ -307,11 +307,12 @@ export const binTicks = (binSize: number, tick: number): number => Math.max(1, M
 
 const MAX_BIN_PRICE = 1;
 const MIN_BIN_OPTIONS_TICKS = 10;
-// Coarse steps are only useful when the price is large enough that 1.0 is a tiny fraction of it.
-const MAX_BIN_PRICE_FRACTION = 0.001;
+// Coarse steps are only useful when the price is large enough that 1.0 is a tiny fraction of it. 0.5% leaves room for a
+// BTC daily ladder, whose bars span thousands.
+const MAX_BIN_PRICE_FRACTION = 0.005;
 const BIN_STEP_PATTERN = [1, 2, 2.5, 5] as const;
 
-/** Grouping steps for a symbol: 1-2-2.5-5 patterns of whole ticks, finest first, up to 1.0 or 0.1% of price (whichever is larger). */
+/** Grouping steps for a symbol: 1-2-2.5-5 patterns of whole ticks, finest first, up to 1.0 or 0.5% of price (whichever is larger). */
 export const binOptions = (tick: number, price = 0): number[] => {
   const cap = Math.max(MAX_BIN_PRICE, tick * MIN_BIN_OPTIONS_TICKS, price * MAX_BIN_PRICE_FRACTION) + 1e-9;
   const steps: number[] = [];
@@ -330,6 +331,23 @@ const AUTO_BOOK_SPAN_FRACTION = 0.003;
 /** Finest grouping whose book rows together span about 0.3% of price, so the book is neither a sliver nor a blur. */
 export const autoBookStep = (tick: number, price: number): number =>
   binOptions(tick, price).find((step) => step * AUTO_BOOK_ROWS >= price * AUTO_BOOK_SPAN_FRACTION) ?? tick;
+
+// The chart shows about ten bars' worth of range in roughly sixty ladder rows, so one row is about a sixth of a bar.
+const LADDER_ROWS_PER_BAR_RANGE = 6;
+const LADDER_RANGE_BARS = 14;
+
+/** Ladder bin for this symbol and timeframe: the finest grouping step of at least a sixth of the recent average bar range. */
+export function autoLadderBin(state: SimulationState, count: number): number {
+  const recent = state.bars.slice(Math.max(0, count - LADDER_RANGE_BARS), count);
+  if (recent.length === 0) return state.tick;
+  const averageRange = recent.reduce((sum, b) => sum + b.h - b.l, 0) / recent.length;
+  const options = binOptions(state.tick, recent[recent.length - 1].c);
+  return options.find((step) => step >= (averageRange / LADDER_ROWS_PER_BAR_RANGE) * (1 - 1e-9)) ?? options[options.length - 1] ?? state.tick;
+}
+
+/** The user's ladder bin when they picked one, otherwise the automatic one. */
+export const ladderBinOf = (override: number, state: SimulationState, count: number): number =>
+  override > 0 ? override : autoLadderBin(state, count);
 
 /** One book snapshot merged into ladder bins. Prefer this per frame; aggregating every snapshot is O(bars). */
 export function aggregateSnap(snap: [number, number][], binSize: number, tick: number = BASE_BIN): Map<number, number> {

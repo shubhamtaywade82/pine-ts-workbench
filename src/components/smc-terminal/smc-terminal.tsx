@@ -8,7 +8,7 @@ import {
   type ThemeColors, type ThemeName, type ToastItem, type ViewportState,
 } from "./terminal-types";
 import {
-  aggregateSnap, buildIntraBarPath, buildSession, clamp, computeAllFvgZones, ensureBars,
+  aggregateSnap, buildIntraBarPath, ladderBinOf, buildSession, clamp, computeAllFvgZones, ensureBars,
   makeUiState, restoreSnapshot, syncOrderBookSnap, updatePriceBounds,
   type SimulationState, type UiState,
 } from "./terminal-simulation";
@@ -46,7 +46,7 @@ const DEFAULT_TF = 5;
 
 const DEF_PARAMS: TerminalParams = {
   zoom: 96, candle: "hollow", theme: "ion", rays: true, ladder: true, fvg: true, filled: false,
-  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, focus: true, oi: true, ma: true, indicators: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, bin: 0.05, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, speed: 1, follow: true, sideW: 380, sideCollapsed: false,
+  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, focus: true, oi: true, ma: true, indicators: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, binOverride: 0, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, speed: 1, follow: true, sideW: 380, sideCollapsed: false,
 };
 
 export function SmcTerminal(): React.JSX.Element {
@@ -338,11 +338,12 @@ export function SmcTerminal(): React.JSX.Element {
         hitsRef.current = drawScene(sc, sim, v, params, themeColors, plot, dpr, hl, axisW, timeH, w, h);
       }
       if (oc) {
-        const map = aggregateSnap(sim.snaps[Math.floor(sim.playhead)] ?? [], params.bin, sim.tick);
+        const binSize = ladderBinOf(params.binOverride, sim, Math.floor(sim.playhead));
+        const map = aggregateSnap(sim.snaps[Math.floor(sim.playhead)] ?? [], binSize, sim.tick);
         let maxS = 1;
         if (map) for (const s of map.values()) maxS = Math.max(maxS, s);
         flashesRef.current = flashesRef.current.filter((fl) => now - fl.t0 < 900);
-        drawOverlay(oc, sim, v, params, themeColors, plot, dpr, map, maxS, flashesRef.current, hoverRef.current, !!dragRef.current, now, axisW, w, h);
+        drawOverlay(oc, sim, v, params, themeColors, plot, dpr, { map, maxSize: maxS, binSize }, flashesRef.current, hoverRef.current, !!dragRef.current, now, axisW, w, h);
       }
       animId = requestAnimationFrame(loop);
     };
@@ -384,6 +385,8 @@ export function SmcTerminal(): React.JSX.Element {
           simRef.current = buildSession(ui.seedIdx, ui.tf);
           flashesRef.current = [];
           setUi(makeUiState(simRef.current));
+          // A grouping picked for one symbol is meaningless on another (0.05 on SOL is noise on BTC).
+          onParamChange("binOverride", 0);
           setSymbol(next);
         }}
         onVenueChange={(next) => {
@@ -438,7 +441,7 @@ export function SmcTerminal(): React.JSX.Element {
             ))}
           </details>
           <TerminalDeck
-            params={params} isLiveFeed={isLiveFeed} isPlaying={isPlaying} playhead={ui.playhead} totalBars={ui.totalBars} seed={ui.seed} tick={ui.sim.tick}
+            params={params} isLiveFeed={isLiveFeed} isPlaying={isPlaying} playhead={ui.playhead} totalBars={ui.totalBars} seed={ui.seed} tick={ui.sim.tick} ladder={{ price: ui.curPrice, autoBin: ladderBinOf(0, ui.sim, closedBars) }}
             onTogglePlay={() => { if (isHalted) { addToast("Engine halted", "danger"); return; } setIsPlaying((p) => !p); }}
             onStep={() => { setIsPlaying(false); simRef.current.playhead = Math.floor(simRef.current.playhead) + 1.999; setUi(makeUiState(simRef.current)); }}
             onScrub={(v) => { ensureBars(simRef.current, v + 2); simRef.current.playhead = v + 0.999; restoreSnapshot(simRef.current, v); setUi(makeUiState(simRef.current)); }}
@@ -467,7 +470,7 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={params.bin} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} tev1={tev1Read} positioning={perpStats?.read} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={ladderBinOf(params.binOverride, ui.sim, closedBars)} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} tev1={tev1Read} positioning={perpStats?.read} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}

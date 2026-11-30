@@ -4,7 +4,7 @@ import { describe, expect, it } from "bun:test";
 import type { Wall, WallFrame } from "@/lib/depth-walls";
 import { diffWalls, type TrackedWall } from "./use-binance-live";
 import {
-  aggregateOrderBook, autoBookStep, binOptions, buildIntraBarPath, buildSession, computeAllFvgZones, createRng, ensureBars,
+  aggregateOrderBook, autoBookStep, autoLadderBin, binOptions, buildIntraBarPath, buildSession, computeAllFvgZones, createRng, ensureBars,
   restoreSnapshot, stepBar, syncOrderBookSnap,
 } from "./terminal-simulation";
 import { TerminalOrderBook } from "./terminal-dom-panel";
@@ -225,6 +225,20 @@ describe("TerminalOrderBook", () => {
   it("offers whole-tick grouping steps scaled to the symbol", () => {
     expect(binOptions(0.01)).toEqual([0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1]);
     expect(binOptions(0.01, 59600)).toContain(50);
+  });
+
+  it("should size the ladder bin to the symbol's recent bar range, so a higher timeframe gets a coarser bin", () => {
+    const withRange = (price: number, range: number) => ({
+      ...buildSession(0, 5), tick: 0.01,
+      bars: Array.from({ length: 20 }, (_, i) => ({ t: i, o: price, h: price + range / 2, l: price - range / 2, c: price, v: 1, buyR: 0.5, path: [price, price] })),
+    });
+    const sol5m = autoLadderBin(withRange(72, 0.3), 20);
+    const sol1h = autoLadderBin(withRange(72, 1.2), 20);
+    const btc1h = autoLadderBin(withRange(90_000, 600), 20);
+    expect(sol5m).toBe(0.05);
+    expect(sol1h).toBe(0.2);
+    expect(btc1h).toBe(100);
+    expect(binOptions(0.01, 90_000)).toContain(btc1h);
   });
 
   it("picks a grouping that keeps the book readable on cheap and expensive symbols", () => {

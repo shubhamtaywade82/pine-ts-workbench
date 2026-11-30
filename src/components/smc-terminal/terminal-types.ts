@@ -191,7 +191,8 @@ export interface TerminalParams {
   /** Indicator events: EMA/VWAP crosses, RSI divergence, Bollinger squeeze and its break. */
   indicators: boolean;
   pulled: boolean;
-  bin: number;
+  /** Ladder price grouping the user picked; 0 means automatic, sized to the symbol and timeframe. */
+  binOverride: number;
   rayScale: number;
   ladderW: number;
   glow: number;

@@ -67,12 +67,13 @@ function drawLadderLabel(c: CanvasRenderingContext2D, size: number, isWall: bool
   c.restore();
 }
 
-function drawDepthLadder(c: CanvasRenderingContext2D, map: Map<number, number> | undefined, maxS: number, l: PlotLayout, v: ViewportState, p: TerminalParams, t: ThemeColors, last: number, tick: number, walls: SimulationState["bigsSnap"][0]): void {
+function drawDepthLadder(c: CanvasRenderingContext2D, ladder: { map: Map<number, number> | undefined; maxSize: number; binSize: number }, l: PlotLayout, v: ViewportState, p: TerminalParams, t: ThemeColors, last: number, tick: number, walls: SimulationState["bigsSnap"][0]): void {
+  const { map, maxSize: maxS } = ladder;
   if (!p.ladder || !map) return;
   const lw = p.ladderW;
-  const binSize = binTicks(p.bin, tick) * tick;
+  const binSize = binTicks(ladder.binSize, tick) * tick;
   const binPx = Math.max(1.5, (binSize / (v.maxP - v.minP)) * l.h - 1);
-  const wallBins = new Set(walls.map((w) => Math.round(w.idx / binTicks(p.bin, tick))));
+  const wallBins = new Set(walls.map((w) => Math.round(w.idx / binTicks(ladder.binSize, tick))));
   const hasRoomForText = binPx >= MIN_LABEL_ROW_PX;
   const g = c.createLinearGradient(l.r - lw - 24, 0, l.r, 0);
   g.addColorStop(0, rgba(t.bg1, 0));
@@ -297,8 +298,7 @@ export function drawOverlay(
   theme: ThemeColors,
   layout: PlotLayout,
   dpr: number,
-  ladderMap: Map<number, number> | undefined,
-  maxLadderSize: number,
+  ladder: { map: Map<number, number> | undefined; maxSize: number; binSize: number },
   flashes: FlashEvent[],
   hover: { px: number; py: number } | null,
   isDragging: boolean,
@@ -315,8 +315,8 @@ export function drawOverlay(
   const up = fv.cur >= fv.b.o;
   const lastCol = up ? theme.bid : theme.ask;
 
-  drawDepthLadder(c, ladderMap, maxLadderSize, layout, viewport, params, theme, fv.cur, state.tick, state.bigsSnap[floor] ?? []);
-  if (params.pulled) drawPulledGhosts(c, state.events, floor, state.playhead, maxLadderSize, layout, viewport, params.ladderW, theme.amber);
+  drawDepthLadder(c, ladder, layout, viewport, params, theme, fv.cur, state.tick, state.bigsSnap[floor] ?? []);
+  if (params.pulled) drawPulledGhosts(c, state.events, floor, state.playhead, ladder.maxSize, layout, viewport, params.ladderW, theme.amber);
   drawFlashes(c, flashes, now, layout, viewport, bw, theme);
   drawFormingCandle(c, fv, layout, viewport, bw, params, theme);
   if (params.candles) drawFormingCandleLabel({ c, layout, viewport, bw }, state, theme, { density: params.density, anatomy: params.anatomy });

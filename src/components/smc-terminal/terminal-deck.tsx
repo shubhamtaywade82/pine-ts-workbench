@@ -12,6 +12,8 @@ interface TerminalDeckProps {
   totalBars: number;
   seed: number;
   tick: number;
+  /** Last price and the automatic ladder bin, for the bin choices and the Auto label. */
+  ladder: { price: number; autoBin: number };
   onTogglePlay: () => void;
   onStep: () => void;
   onScrub: (val: number) => void;
@@ -62,7 +64,7 @@ function PanelGroup({ label, children }: { label: string; children: React.ReactN
 
 type ParamChange = TerminalDeckProps["onParamChange"];
 
-function SettingsPanel({ params, seed, tick, onParamChange, onReseed, onResetView, onExportPng }: Pick<TerminalDeckProps, "params" | "seed" | "tick" | "onReseed" | "onResetView" | "onExportPng"> & { onParamChange: ParamChange }): React.JSX.Element {
+function SettingsPanel({ params, seed, tick, ladder, onParamChange, onReseed, onResetView, onExportPng }: Pick<TerminalDeckProps, "params" | "seed" | "tick" | "ladder" | "onReseed" | "onResetView" | "onExportPng"> & { onParamChange: ParamChange }): React.JSX.Element {
   return (
     <div className={styles.deckPanel} data-deck aria-label="Chart settings">
       <PanelGroup label="LAYERS">
@@ -88,8 +90,9 @@ function SettingsPanel({ params, seed, tick, onParamChange, onReseed, onResetVie
         <button type="button" className={styles.ctl} onClick={onResetView} title="Reset view (R / double-click)">⟲ RESET</button>
       </PanelGroup>
       <PanelGroup label="ENGINE">
-        <select className={styles.sortSel} value={params.bin} onChange={(e) => onParamChange("bin", Number(e.target.value))}>
-          {binOptions(tick).map((step) => <option key={step} value={step}>bin {fmtP(step, tickDecimals(tick))}</option>)}
+        <select className={styles.sortSel} value={params.binOverride} onChange={(e) => onParamChange("binOverride", Number(e.target.value))} title="Ladder price grouping. Auto follows the symbol and timeframe.">
+          <option value={0}>bin auto ({fmtP(ladder.autoBin, tickDecimals(tick))})</option>
+          {binOptions(tick, ladder.price).map((step) => <option key={step} value={step}>bin {fmtP(step, tickDecimals(tick))}</option>)}
         </select>
         {SLIDERS.map(({ key, label, ...range }) => (
           <RangeField key={key} label={label} {...range} value={params[key]} onChange={(val) => onParamChange(key, val)} />
