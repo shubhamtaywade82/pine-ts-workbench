@@ -27,6 +27,7 @@ import { useTerminalGestures } from "./use-terminal-gestures";
 import { TF_TO_INTERVAL, useBinanceLive } from "./use-binance-live";
 import { scopeSymbol, type Venue } from "./terminal-venue";
 import { usePerpInfo } from "./use-perp-info";
+import { useHtfLevels } from "./use-htf-levels";
 import { useTev1 } from "./use-tev1";
 import { usePerpStats } from "./use-perp-stats";
 import { oiByBar } from "./terminal-positioning";
@@ -96,6 +97,8 @@ export function SmcTerminal(): React.JSX.Element {
   // The overlay reads the sim every frame; the mark only needs to ride along on it.
   useEffect(() => { simRef.current.mark = markPrice?.mark; }, [markPrice]);
   useEffect(() => { simRef.current.liquidations = perpInfo.liquidations; }, [perpInfo.liquidations, ui.sim]);
+  const htf = useHtfLevels(symbol, venue, ui.sim.tick, isLiveFeed && params.focus && ui.tf <= 1);
+  useEffect(() => { simRef.current.htfLevels = htf; }, [htf, ui.sim]);
   useEffect(() => {
     simRef.current.perp = venue === "perp" ? {
       funding: markPrice?.funding, basisBps: markPrice ? basisBps(ui.curPrice, markPrice.index) : undefined, positioning: perpStats?.read,

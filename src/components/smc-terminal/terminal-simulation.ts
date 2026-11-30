@@ -1,6 +1,7 @@
 import type { TradePlan } from "./terminal-trade-plan";
 import type { Liquidation } from "@/lib/binance-perp-feed";
 import type { PerpContext } from "./terminal-derivs";
+import type { HtfLevel } from "./terminal-htf-levels";
 import type { LevelFlow } from "@/lib/level-activity";
 import {
   BASE_BIN, MAX_BARS, NORMAL, SEEDS, SESSION_BARS, START_PLAY, TF_MS,
@@ -37,6 +38,8 @@ export interface SimulationState {
   tick: number;
   /** Perpetuals only: open interest at each bar close (NaN where unknown); set when the chart timeframe has its own period. */
   oi?: number[];
+  /** 15m/1h levels drawn on a 1s/1m chart in focus mode. */
+  htfLevels?: HtfLevel[];
   /** Perpetuals only: liquidations seen live, drawn as bubbles. */
   liquidations?: Liquidation[];
   /** Perpetuals only: funding, basis and positioning, for the AI facts and plan checks. */

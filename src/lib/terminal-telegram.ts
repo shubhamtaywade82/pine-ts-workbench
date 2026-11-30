@@ -1,20 +1,21 @@
 import { fmt, bold, code, italic, quote, toTelegramPayload, type TelegramEntitiesPayload } from "@nemesis-oss/tg-format";
 import type { AlertDeliveryResult } from "./alert-sink-transports";
 
-export interface TerminalAlert {
-  kind: string;
-  dir: 1 | -1;
+/** A trading style's timeframe pair changing alignment, e.g. INTRADAY (15m + 1h) turning BEARISH or losing alignment. */
+export interface StyleAlert {
+  /** "SCALP", "INTRADAY" or "SWING". */
+  style: string;
+  /** BULLISH or BEARISH when both timeframes now agree; NONE when they stopped agreeing. */
+  state: "BULLISH" | "BEARISH" | "NONE";
+  previous: "BULLISH" | "BEARISH" | "NONE";
   symbol: string;
-  timeframe: string;
   price: string;
-  /** e.g. "BULLISH 3/4". */
-  bias?: string;
-  /** e.g. "1m range · 5m bull · 15m bull". */
+  /** The style's own pair, e.g. "15m bearish · 1h bearish". */
+  pair: string;
+  /** Every watched timeframe, e.g. "1m range · 5m bearish · 15m bearish · 1h bearish · 4h range". */
   timeframes: string;
-  /** How this trigger has performed so far, as one sentence. */
-  record: string;
-  /** Other triggers that fired on the same bar. */
-  alsoFired: string[];
+  /** Signals fired on the pair's timeframes during the confirmation window, e.g. "BOS short (15m)". */
+  signals: string[];
   /** The local model's written read, when it was ready in time. */
   read?: string;
 }
@@ -25,17 +26,21 @@ const DISCLAIMER = "Commentary on the terminal's own numbers, not advice.";
 
 const clip = (text: string): string => (text.length > MAX_READ_CHARS ? `${text.slice(0, MAX_READ_CHARS - 1).trimEnd()}…` : text);
 
+const ICON = { BULLISH: "🟢", BEARISH: "🔴", NONE: "⚪" } as const;
+const headline = (a: StyleAlert): string =>
+  a.state === "NONE" ? `${a.style} alignment ended` : `${a.style} ${a.state} ${a.state === "BULLISH" ? "▲" : "▼"}`;
+
 /**
  * The alert as native Telegram entities. Everything interpolated is treated as literal text, so a model read full of
  * underscores, asterisks or angle brackets cannot break the message the way a hand-built Markdown string would.
  */
-export function formatTerminalAlert(alert: TerminalAlert): TelegramEntitiesPayload {
-  const head = fmt`${alert.dir === 1 ? "🟢" : "🔴"} ${bold(`${alert.kind} ${alert.dir === 1 ? "▲" : "▼"}`)} · ${code(alert.symbol)} · ${code(alert.timeframe)}`;
+export function formatStyleAlert(alert: StyleAlert): TelegramEntitiesPayload {
+  const head = fmt`${ICON[alert.state]} ${bold(headline(alert))} · ${code(alert.symbol)}`;
   const lines = [
-    fmt`${bold("Price")}: ${code(alert.price)}${alert.bias ? fmt`   ${bold("Bias")}: ${bold(alert.bias)}` : ""}`,
-    fmt`${bold("Timeframes")}: ${alert.timeframes}`,
-    fmt`${bold("Record")}: ${alert.record}`,
-    ...(alert.alsoFired.length ? [fmt`${bold("Also on this bar")}: ${alert.alsoFired.join(", ")}`] : []),
+    fmt`${bold("Pair")}: ${alert.pair} (was ${alert.previous === "NONE" ? "not aligned" : alert.previous.toLowerCase()})`,
+    fmt`${bold("Price")}: ${code(alert.price)}`,
+    fmt`${bold("All timeframes")}: ${alert.timeframes}`,
+    fmt`${bold("Signals meanwhile")}: ${alert.signals.length ? alert.signals.join(", ") : "none"}`,
     ...(alert.read ? [quote(clip(alert.read))] : []),
     italic(DISCLAIMER),
   ];

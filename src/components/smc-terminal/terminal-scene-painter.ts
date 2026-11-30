@@ -9,6 +9,7 @@ import { drawIndicatorLayers } from "./terminal-indicator-painter";
 import { drawOiStrip } from "./terminal-oi-painter";
 import { drawLiquidations } from "./terminal-liquidation-painter";
 import { buildFocusFilter, type FocusFilter } from "./terminal-focus";
+import { drawHtfLevels } from "./terminal-htf-painter";
 
 interface SceneContext {
   c: CanvasRenderingContext2D;
@@ -244,7 +245,7 @@ export function sceneInputs(
   const pxPerBar = (layout.w / viewport.visible) * dpr;
   const pxPerPrice = (layout.h / (viewport.maxP - viewport.minP)) * dpr;
   return [
-    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi, state.liquidations,
+    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi, state.liquidations, state.htfLevels,
     Math.round(viewport.center * pxPerBar), Math.round(viewport.visible * 100),
     Math.round(viewport.minP * pxPerPrice), Math.round(viewport.maxP * pxPerPrice),
     params, theme, layout.w, layout.h, dpr, highlightPrice,
@@ -282,9 +283,15 @@ export function drawScene(
   const ctx: SceneContext = { c, layout, viewport, bw, labels: [] };
   const focus = params.focus ? buildFocusFilter(state.bars, Math.min(floor, state.bars.length)) : undefined;
 
-  // Focus draws at minimal density (fewest labels per layer) without the long anatomy notes.
-  const p: TerminalParams = params.focus ? { ...params, density: 0, anatomy: false } : params;
+  // Focus draws at minimal density (fewest labels per layer) without the long anatomy notes. On 1s/1m a typical bar
+  // moves less than half the round-trip fee, so the chart's own patterns and zones are noise: focus swaps them for
+  // 15m/1h levels and keeps only what is about now (book, flow, volume, lines).
+  const isExecutionView = params.focus && state.tf <= 1;
+  const p: TerminalParams = !params.focus ? params : isExecutionView
+    ? { ...params, density: 0, anatomy: false, fvg: false, ob: false, bos: false, liq: false, pd: false, candles: false, formations: false, indicators: false }
+    : { ...params, density: 0, anatomy: false };
   if (p.grid && p.gridAlpha > 0) drawGrid(ctx, pstep, i0, i1, p.gridAlpha);
+  if (isExecutionView && state.htfLevels) drawHtfLevels(c, state.htfLevels, layout, viewport, theme);
   drawFvgZones(ctx, state, floor, p, theme, focus);
   drawSmcLayers(ctx, state, floor, p, theme, focus);
   const hits = drawRails(ctx, state, floor, p, theme);

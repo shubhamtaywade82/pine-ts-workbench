@@ -1,20 +1,14 @@
 import React, { useEffect, useState } from "react";
 import styles from "./smc-terminal.module.css";
-import { formatTerminalAlert, sendTelegramPayload } from "@/lib/terminal-telegram";
+import { formatStyleAlert, sendTelegramPayload, type StyleAlert } from "@/lib/terminal-telegram";
 import { appendDeliveryLog, loadDeliveryLog, loadTelegramSettings, saveTelegramSettings, type TelegramSettings } from "./terminal-telegram-policy";
 import { defaultDispatchDeps } from "./terminal-telegram-dispatch";
 import { fmtT } from "./terminal-formatters";
 
-const SAMPLE = {
-  kind: "TEST", dir: 1 as const, symbol: "SOLUSDT", timeframe: "5m", price: "72.04", bias: "BULLISH 3/4",
-  timeframes: "1m range · 5m bull · 15m bull", record: "this is a test message from the terminal", alsoFired: [],
+const SAMPLE: StyleAlert = {
+  style: "TEST", state: "BULLISH", previous: "NONE", symbol: "SOLUSDT", price: "72.04", pair: "this is a test message from the terminal",
+  timeframes: "1m range · 5m bullish · 15m bullish", signals: [],
 };
-
-const STANDING_OPTIONS: { value: TelegramSettings["minStanding"]; label: string }[] = [
-  { value: "learning", label: "Everything not muted" },
-  { value: "unproven", label: "Unproven or better" },
-  { value: "proven", label: "Only EDGE?" },
-];
 
 /** Telegram delivery controls. Credentials live in the workbench's Alerts settings; nothing is sent until this is switched on. */
 export function TerminalTelegramBox(): React.JSX.Element {
@@ -31,7 +25,7 @@ export function TerminalTelegramBox(): React.JSX.Element {
   };
   const sendTest = async (): Promise<void> => {
     const deps = defaultDispatchDeps();
-    const result = await sendTelegramPayload(deps.credentials(), formatTerminalAlert(SAMPLE), deps.fetchImpl);
+    const result = await sendTelegramPayload(deps.credentials(), formatStyleAlert(SAMPLE), deps.fetchImpl);
     setLog(appendDeliveryLog(window.localStorage, { t: Date.now(), kind: "TEST", status: result.status, message: result.message }));
   };
 
@@ -45,12 +39,9 @@ export function TerminalTelegramBox(): React.JSX.Element {
         <button type="button" className={styles.ctl} onClick={sendTest}>SEND TEST</button>
       </div>
       <div className={styles.sigIntro}>
-        Bot token and chat ID are set in the Alerts settings dialog. Alerts carry the trigger, its track record and the model's read, and are
+        Bot token and chat ID are set in the Alerts settings dialog. One alert per trading style (SCALP 5m+15m, INTRADAY 15m+1h, SWING 1h+4h) when its two timeframes start or stop agreeing, with the signals meanwhile and the model's read. Alerts are
         commentary on the terminal's numbers, never an instruction to trade. <b>SEND TEST</b> sends one real message to your chat.
       </div>
-      <select className={styles.sortSel} value={settings.minStanding} onChange={(e) => update({ minStanding: e.target.value as TelegramSettings["minStanding"] })}>
-        {STANDING_OPTIONS.map((o) => <option key={o.value} value={o.value}>Send: {o.label}</option>)}
-      </select>
       <div className={styles.planGrid}>
         <label className={styles.planField}><span>MAX / HOUR</span>
           <input type="number" min={1} max={60} value={settings.maxPerHour} onChange={(e) => update({ maxPerHour: Math.max(1, Number(e.target.value) || 1) })} /></label>

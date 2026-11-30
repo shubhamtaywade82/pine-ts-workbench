@@ -1,10 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { dispatchTelegramAlert, recordLine, type DispatchDeps } from "./terminal-telegram-dispatch";
+import { dispatchTelegramAlert, type DispatchDeps } from "./terminal-telegram-dispatch";
 import { TELEGRAM_SETTINGS_KEY, loadDeliveryLog } from "./terminal-telegram-policy";
-import type { TerminalAlert } from "@/lib/terminal-telegram";
-import { summariseReturns } from "./terminal-signal-stats";
+import { formatStyleAlert } from "@/lib/terminal-telegram";
 
-const alert: TerminalAlert = { kind: "BOS", dir: 1, symbol: "SOLUSDT", timeframe: "5m", price: "72.04", timeframes: "5m bull", record: "learning", alsoFired: [] };
+const payload = formatStyleAlert({ style: "SCALP", state: "BULLISH", previous: "NONE", symbol: "SOLUSDT", price: "72.04", pair: "5m bullish · 15m bullish", timeframes: "5m bullish", signals: [] });
 
 function deps(settings: object, credentials = { botToken: "T", chatId: "1" }) {
   const store = new Map<string, string>([[TELEGRAM_SETTINGS_KEY, JSON.stringify(settings)]]);
@@ -21,14 +20,14 @@ function deps(settings: object, credentials = { botToken: "T", chatId: "1" }) {
 describe("Telegram dispatch", () => {
   it("sends nothing and logs nothing while alerts are off", async () => {
     const { result, sent } = deps({ enabled: false });
-    expect(await dispatchTelegramAlert(alert, "proven", result)).toBeUndefined();
+    expect(await dispatchTelegramAlert(payload, "SCALP ▲", result)).toBeUndefined();
     expect(sent).toHaveLength(0);
     expect(loadDeliveryLog(result.storage)).toHaveLength(0);
   });
 
   it("sends once when allowed and records the delivery", async () => {
-    const { result, sent } = deps({ enabled: true, minStanding: "learning", maxPerHour: 6 });
-    const entry = await dispatchTelegramAlert(alert, "learning", result);
+    const { result, sent } = deps({ enabled: true, maxPerHour: 6 });
+    const entry = await dispatchTelegramAlert(payload, "SCALP ▲", result);
     expect(entry?.status).toBe("delivered");
     expect(sent).toHaveLength(1);
     expect(sent[0].body.entities).toBeDefined();
@@ -36,20 +35,14 @@ describe("Telegram dispatch", () => {
   });
 
   it("stops at the hourly limit using the persisted log", async () => {
-    const { result, sent } = deps({ enabled: true, minStanding: "learning", maxPerHour: 2 });
-    for (let i = 0; i < 4; i++) await dispatchTelegramAlert(alert, "learning", result);
+    const { result, sent } = deps({ enabled: true, maxPerHour: 2 });
+    for (let i = 0; i < 4; i++) await dispatchTelegramAlert(payload, "SCALP ▲", result);
     expect(sent).toHaveLength(2);
   });
 
   it("logs a skipped send when no bot token is configured", async () => {
-    const { result, sent } = deps({ enabled: true, minStanding: "learning" }, { botToken: "", chatId: "" });
-    expect((await dispatchTelegramAlert(alert, "learning", result))?.status).toBe("skipped");
+    const { result, sent } = deps({ enabled: true }, { botToken: "", chatId: "" });
+    expect((await dispatchTelegramAlert(payload, "SCALP ▲", result))?.status).toBe("skipped");
     expect(sent).toHaveLength(0);
-  });
-
-  it("describes a track record in one line", () => {
-    const stat = summariseReturns("BOS", 1, [10, -20, 5], [1, -1]);
-    expect(recordLine({ stat, standing: "learning" })).toContain("3 resolved");
-    expect(recordLine({ stat: summariseReturns("BOS", 1, [], []), standing: "learning" })).toContain("no resolved");
   });
 });

@@ -23,6 +23,10 @@ export interface WatchFeed {
   tf: number;
   closed: Bar[];
   triggers: WatchedTrigger[];
+  /** Every timeframe's bias as of this poll, so style alignment is read in step with the bar that closed. */
+  rows: MtfRow[];
+  /** A new bar closed on this timeframe since the last poll. */
+  isNewBar: boolean;
 }
 
 export interface PollStatus {
@@ -100,8 +104,10 @@ export function useTimeframeWatcher({ symbol, venue, activeInterval, settings, o
         }
         const { activeInterval: active, settings: current, onFeed: emit } = latest.current;
         const tf = INTERVAL_MINUTES[interval];
-        if (tf !== undefined && interval !== active && current.alertIntervals.includes(interval)) {
-          emit({ interval, tf, closed: feed.closed, triggers: current.enabled ? result.triggers : [] });
+        // Every timeframe is emitted for style alignment; only alerting ones off the open chart carry triggers, so the chart's own are not journaled twice.
+        const carriesTriggers = interval !== active && current.alertIntervals.includes(interval) && current.enabled;
+        if (tf !== undefined) {
+          emit({ interval, tf, closed: feed.closed, triggers: carriesTriggers ? result.triggers : [], rows: WATCH_INTERVALS.flatMap((i) => rowByInterval.get(i) ?? []), isNewBar: isNew });
         }
         feed.failures = isNew ? 0 : feed.failures + 1;
         feed.nextAt = isNew ? nextPollAt(feed.closed, interval, Date.now()) : Date.now() + retryDelayMs(feed.failures);
