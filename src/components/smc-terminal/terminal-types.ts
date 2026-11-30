@@ -24,7 +24,6 @@ export const DEFAULT_SYMBOL = "SOLUSDT";
 
 export type ThemeName = "ion" | "dark" | "black" | "classic" | "ultra" | "nord" | "light";
 export type CandleStyle = "hollow" | "solid";
-export type RaySpan = "birth" | "window" | "full";
 export type WallEventType = "wall" | "pull" | "held" | "brk";
 export type LevelFilter = "all" | "bid" | "ask" | "evt" | "dom";
 export type SortOption = "dist" | "size" | "new";
@@ -197,7 +196,6 @@ export interface TerminalParams {
   ladderW: number;
   glow: number;
   density: number;
-  raySpan: RaySpan;
   speed: number;
   follow: boolean;
   /** Desktop sidebar width in px; the drag handle commits it on release. */

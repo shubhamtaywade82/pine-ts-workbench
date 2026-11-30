@@ -112,8 +112,8 @@ function drawRails(ctx: SceneContext, state: SimulationState, floor: number, par
     const p = b.idx * state.tick;
     if (p < v.minP || p > v.maxP) continue;
     const y = Y(p, v, layout);
-    const x0Birth = params.raySpan === "full" ? layout.x : params.raySpan === "window" ? X(floor - 40, v, layout) : X(b.born, v, layout);
-    const x0 = Math.max(layout.x, x0Birth);
+    // Starts where the wall was first seen, so its length is how long the order has rested; a fixed span said nothing.
+    const x0 = Math.max(layout.x, X(b.born, v, layout));
     const x1 = layout.r;
     const xn = b.size / NORMAL;
     // Hairlines, not bars: thick glowing rails across the plot buried the candles under the book's walls.

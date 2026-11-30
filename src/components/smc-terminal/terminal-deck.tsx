@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import styles from "./smc-terminal.module.css";
 import { binOptions } from "./terminal-simulation";
 import { fmtP, tickDecimals } from "./terminal-formatters";
-import { THEMES, type CandleStyle, type RaySpan, type TerminalParams, type ThemeName } from "./terminal-types";
+import { THEMES, type CandleStyle, type TerminalParams, type ThemeName } from "./terminal-types";
 
 interface TerminalDeckProps {
   params: TerminalParams;
@@ -90,11 +90,6 @@ function SettingsPanel({ params, seed, tick, onParamChange, onReseed, onResetVie
       <PanelGroup label="ENGINE">
         <select className={styles.sortSel} value={params.bin} onChange={(e) => onParamChange("bin", Number(e.target.value))}>
           {binOptions(tick).map((step) => <option key={step} value={step}>bin {fmtP(step, tickDecimals(tick))}</option>)}
-        </select>
-        <select className={styles.sortSel} value={params.raySpan} onChange={(e) => onParamChange("raySpan", e.target.value as RaySpan)}>
-          <option value="birth">Rails: birth</option>
-          <option value="window">Rails: window</option>
-          <option value="full">Rails: full</option>
         </select>
         {SLIDERS.map(({ key, label, ...range }) => (
           <RangeField key={key} label={label} {...range} value={params[key]} onChange={(val) => onParamChange(key, val)} />
