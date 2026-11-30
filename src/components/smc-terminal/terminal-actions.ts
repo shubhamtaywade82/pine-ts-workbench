@@ -14,7 +14,8 @@ export function exportCanvasAsPng(
   out.height = sc.height;
   const ctx = out.getContext("2d");
   if (!ctx) return;
-  ctx.fillStyle = "#04070F";
+  // The canvases are transparent; the theme background lives in CSS, so read it from there.
+  ctx.fillStyle = getComputedStyle(sc).getPropertyValue("--bg0").trim() || "#04070F";
   ctx.fillRect(0, 0, out.width, out.height);
   ctx.drawImage(sc, 0, 0);
   ctx.drawImage(oc, 0, 0);

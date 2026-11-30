@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import styles from "./smc-terminal.module.css";
 import {
   SECOND_TF,
-  DEFAULT_SYMBOL, LEGEND_ITEMS, TERMINAL_SYMBOLS, TF_MS, TF_TO_INTERVAL, THEMES, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
-  type ThemeColors, type ToastItem, type ViewportState,
+  DEFAULT_SYMBOL, LEGEND_ITEMS, TERMINAL_SYMBOLS, TF_MS, TF_TO_INTERVAL, THEMES, themeCssVars, type Bar, type MarketEvent, type PlotLayout, type RayHit, type TerminalParams,
+  type ThemeColors, type ThemeName, type ToastItem, type ViewportState,
 } from "./terminal-types";
 import {
   aggregateSnap, buildIntraBarPath, buildSession, clamp, computeAllFvgZones, ensureBars,
@@ -51,6 +51,8 @@ const DEF_PARAMS: TerminalParams = {
 
 export function SmcTerminal(): React.JSX.Element {
   const [params, setParams] = useState<TerminalParams>(DEF_PARAMS);
+  // The header toggle returns to whichever dark palette was in use, not always the default one.
+  const lastDarkThemeRef = useRef<ThemeName>("dark");
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHalted, setIsHalted] = useState(false);
   const [isSoundOn, setIsSoundOn] = useState(true);
@@ -372,7 +374,7 @@ export function SmcTerminal(): React.JSX.Element {
   const rayInfo = hitRay ? formatRayTooltip(hitRay, Math.floor(ui.playhead), ui.tf) : null;
 
   return (
-    <div className={styles.terminalContainer}>
+    <div className={styles.terminalContainer} style={themeCssVars(THEMES[params.theme] ?? THEMES.ion) as React.CSSProperties}>
       <TerminalHeader
         curPrice={ui.curPrice} priceDecimals={dec} openPrice={ui.openPrice} timeframe={ui.tf} symbol={symbol} venue={venue} mark={markPrice} context={marketContext} currentTime={ui.currentTime}
         isSoundOn={isSoundOn} isHalted={isHalted} isLiveFeed={isLiveFeed} liveStatus={liveStatus} onRetry={retryNow}
@@ -400,6 +402,8 @@ export function SmcTerminal(): React.JSX.Element {
           else setUi((prev) => ({ ...prev, tf }));
           addToast(`Timeframe ${fmtTf(tf)}`, "ok");
         }}
+        isLightTheme={params.theme === "light"}
+        onToggleTheme={() => { if (params.theme !== "light") lastDarkThemeRef.current = params.theme; onParamChange("theme", params.theme === "light" ? lastDarkThemeRef.current : "light"); }}
         onToggleSound={() => { initAudio(); const next = !isSoundOn; setSoundMuted(!next); setIsSoundOn(next); }}
         onToggleKill={() => { setIsHalted((h) => !h); playSound.kill(); addToast(isHalted ? "Engine resumed" : "Kill switch engaged", isHalted ? "ok" : "danger"); }}
         onToggleLiveFeed={() => setIsLiveFeed((v) => !v)}

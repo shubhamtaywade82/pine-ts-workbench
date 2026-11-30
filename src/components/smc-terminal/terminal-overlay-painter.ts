@@ -55,7 +55,7 @@ function drawLadderLabel(c: CanvasRenderingContext2D, size: number, isWall: bool
   c.textBaseline = "middle";
   c.textAlign = "left";
   if (barW > 30) {
-    c.fillStyle = "#E9EFFA";
+    c.fillStyle = t.text;
     c.fillText(fmtS(size), barX + 4, midY + 0.5);
   }
   if (isWall) {
@@ -75,8 +75,8 @@ function drawDepthLadder(c: CanvasRenderingContext2D, map: Map<number, number> |
   const wallBins = new Set(walls.map((w) => Math.round(w.idx / binTicks(p.bin, tick))));
   const hasRoomForText = binPx >= MIN_LABEL_ROW_PX;
   const g = c.createLinearGradient(l.r - lw - 24, 0, l.r, 0);
-  g.addColorStop(0, "rgba(7,13,26,0)");
-  g.addColorStop(1, "rgba(7,13,26,0.62)");
+  g.addColorStop(0, rgba(t.bg1, 0));
+  g.addColorStop(1, rgba(t.bg1, 0.62));
   c.fillStyle = g;
   c.fillRect(l.r - lw - 24, l.y, lw + 24, l.h);
   for (const [ai, s] of map) {
@@ -104,7 +104,7 @@ const PULL_GHOST_BARS = 6;
 // Live pulls are timestamped; fading by bars would leave a 5m-chart ghost up for half an hour.
 const PULL_GHOST_LIVE_MS = 20_000;
 
-function drawPulledGhosts(c: CanvasRenderingContext2D, events: MarketEvent[], floor: number, playhead: number, ladderMax: number, l: PlotLayout, v: ViewportState, lw: number): void {
+function drawPulledGhosts(c: CanvasRenderingContext2D, events: MarketEvent[], floor: number, playhead: number, ladderMax: number, l: PlotLayout, v: ViewportState, lw: number, color: string): void {
   const nowMs = Date.now();
   for (let e = events.length - 1; e >= 0; e--) {
     const ev = events[e];
@@ -117,7 +117,7 @@ function drawPulledGhosts(c: CanvasRenderingContext2D, events: MarketEvent[], fl
     if (y < l.y || y > l.b) continue;
     const w = Math.pow(ev.size / ladderMax, 0.7) * lw;
     c.globalAlpha = a * 0.7;
-    c.strokeStyle = "#FFB224";
+    c.strokeStyle = color;
     c.setLineDash([3, 3]);
     c.strokeRect(l.r - w + 0.5, y - 3, w - 1, 6);
     c.setLineDash([]);
@@ -138,7 +138,7 @@ function drawFlashes(c: CanvasRenderingContext2D, flashes: FlashEvent[], now: nu
     const y = Y(f.price, v, l);
     if (y < l.y - 30 || y > l.b + 30) continue;
     const x = clamp(X(f.bar, v, l) + bw / 2, l.x, l.r);
-    const col = f.type === "held" ? "#9BE84C" : f.type === "wall" ? "#8F7BFF" : t.ask;
+    const col = f.type === "held" ? t.lime : f.type === "wall" ? t.violet : t.ask;
     c.globalAlpha = (1 - progress) * 0.9;
     c.strokeStyle = col;
     c.lineWidth = 2;
@@ -170,7 +170,7 @@ function drawFormingCandle(c: CanvasRenderingContext2D, fv: FormingBar, l: PlotL
   c.moveTo(x, Y(fv.h, v, l)); c.lineTo(x, Y(fv.l, v, l));
   c.stroke();
   if (p.candle === "hollow" && up) {
-    c.fillStyle = "rgba(7,13,26,0.85)";
+    c.fillStyle = rgba(t.bg1, 0.85);
     c.fillRect(x - bodyW / 2, top, bodyW, hgt);
     c.lineWidth = 1.3;
     c.strokeRect(x - bodyW / 2 + 0.5, top + 0.5, bodyW - 1, Math.max(1, hgt - 1));
@@ -206,9 +206,9 @@ function drawPriceChips(c: CanvasRenderingContext2D, last: number, bigs: Simulat
   const bestBid = Math.floor(last / tick) * tick;
   const bestAsk = bestBid + tick;
   const chips: PriceChip[] = [
-    { y0: Y(last, v, l), y: 0, h: 17, bg: lastCol, fg: "#04070F", txt: fmtP(last, dec) },
-    { y0: Y(bestAsk, v, l), y: 0, h: 15, bg: t.ask, fg: "#2B040C", txt: "A " + fmtP(bestAsk, dec) },
-    { y0: Y(bestBid, v, l), y: 0, h: 15, bg: t.bid, fg: "#03231A", txt: "B " + fmtP(bestBid, dec) },
+    { y0: Y(last, v, l), y: 0, h: 17, bg: lastCol, fg: t.bg0, txt: fmtP(last, dec) },
+    { y0: Y(bestAsk, v, l), y: 0, h: 15, bg: t.ask, fg: t.bg0, txt: "A " + fmtP(bestAsk, dec) },
+    { y0: Y(bestBid, v, l), y: 0, h: 15, bg: t.bid, fg: t.bg0, txt: "B " + fmtP(bestBid, dec) },
   ];
   const cap = density === 0 ? 0 : density === 1 ? 3 : 6;
   const sortedBigs = (bigs || []).slice().sort((a, b) => b.size - a.size).slice(0, cap);
@@ -216,7 +216,7 @@ function drawPriceChips(c: CanvasRenderingContext2D, last: number, bigs: Simulat
     const p = b.idx * tick;
     if (p < v.minP || p > v.maxP) continue;
     chips.push({
-      y0: Y(p, v, l), y: 0, h: 14, bg: "#101C30", fg: b.side === "bid" ? t.bid : t.ask,
+      y0: Y(p, v, l), y: 0, h: 14, bg: t.surface2, fg: b.side === "bid" ? t.bid : t.ask,
       border: b.side === "bid" ? t.bid : t.ask, txt: fmtP(p, dec) + " " + fmtS(b.size),
     });
   }
@@ -253,10 +253,10 @@ function drawPriceChips(c: CanvasRenderingContext2D, last: number, bigs: Simulat
   }
 }
 
-function drawCrosshair(c: CanvasRenderingContext2D, hover: { px: number; py: number }, l: PlotLayout, v: ViewportState, bw: number, bars: SimulationState["bars"], axisW: number, tick: number): void {
+function drawCrosshair(c: CanvasRenderingContext2D, hover: { px: number; py: number }, l: PlotLayout, v: ViewportState, bw: number, bars: SimulationState["bars"], axisW: number, tick: number, t: ThemeColors): void {
   const { px, py } = hover;
   if (px <= l.x || px >= l.r || py <= l.y || py >= l.b) return;
-  c.strokeStyle = "#8CA0BF";
+  c.strokeStyle = t.muted;
   c.globalAlpha = 0.5;
   c.setLineDash([3, 4]);
   c.beginPath();
@@ -269,9 +269,9 @@ function drawCrosshair(c: CanvasRenderingContext2D, hover: { px: number; py: num
   const rawPrice = v.maxP - ((py - l.y) / l.h) * (v.maxP - v.minP);
   const price = Math.round(rawPrice / tick) * tick;
   drawRoundRect(c, l.r + 2, py - 9, axisW - 4, 18, 4);
-  c.fillStyle = "#1B2B4A";
+  c.fillStyle = t.overlay;
   c.fill();
-  c.fillStyle = "#E9EFFA";
+  c.fillStyle = t.text;
   c.textAlign = "left";
   c.font = '10px "IBM Plex Mono", monospace';
   c.fillText(fmtP(price, tickDecimals(tick)), l.r + 7, py + 0.5);
@@ -281,9 +281,9 @@ function drawCrosshair(c: CanvasRenderingContext2D, hover: { px: number; py: num
     const tt = fmtT(bars[hi].t);
     const tw = c.measureText(tt).width + 12;
     drawRoundRect(c, clamp(px - tw / 2, l.x, l.r - tw), l.b + 2, tw, 17, 4);
-    c.fillStyle = "#1B2B4A";
+    c.fillStyle = t.overlay;
     c.fill();
-    c.fillStyle = "#E9EFFA";
+    c.fillStyle = t.text;
     c.textAlign = "center";
     c.fillText(tt, clamp(px, l.x + tw / 2, l.r - tw / 2), l.b + 11);
   }
@@ -316,7 +316,7 @@ export function drawOverlay(
   const lastCol = up ? theme.bid : theme.ask;
 
   drawDepthLadder(c, ladderMap, maxLadderSize, layout, viewport, params, theme, fv.cur, state.tick, state.bigsSnap[floor] ?? []);
-  if (params.pulled) drawPulledGhosts(c, state.events, floor, state.playhead, maxLadderSize, layout, viewport, params.ladderW);
+  if (params.pulled) drawPulledGhosts(c, state.events, floor, state.playhead, maxLadderSize, layout, viewport, params.ladderW, theme.amber);
   drawFlashes(c, flashes, now, layout, viewport, bw, theme);
   drawFormingCandle(c, fv, layout, viewport, bw, params, theme);
   if (params.candles) drawFormingCandleLabel({ c, layout, viewport, bw }, state, theme, { density: params.density, anatomy: params.anatomy });
@@ -345,8 +345,8 @@ export function drawOverlay(
   }
 
   const bigs = state.bigsSnap[floor] || [];
-  if (state.mark !== undefined) drawMarkLine(c, state.mark, layout, viewport, tickDecimals(state.tick));
+  if (state.mark !== undefined) drawMarkLine(c, state.mark, layout, viewport, { decimals: tickDecimals(state.tick), color: theme.violet });
   if (state.plan) drawTradePlan(c, state.plan, layout, viewport, theme, tickDecimals(state.tick));
   drawPriceChips(c, fv.cur, bigs, layout, viewport, params.density, theme, axisW, state.tick);
-  if (hover && !isDragging) drawCrosshair(c, hover, layout, viewport, bw, state.bars, axisW, state.tick);
+  if (hover && !isDragging) drawCrosshair(c, hover, layout, viewport, bw, state.bars, axisW, state.tick, theme);
 }

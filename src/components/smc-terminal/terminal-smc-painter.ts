@@ -9,6 +9,7 @@ interface SmcContext {
   layout: PlotLayout;
   viewport: ViewportState;
   bw: number;
+  theme: ThemeColors;
 }
 
 const FONT = '600 9px "IBM Plex Mono", monospace';
@@ -78,8 +79,6 @@ function drawOrderBlocks(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColors, 
   }
 }
 
-const SWEEP_COLOR = "#FFB224";
-
 function drawLiquidity(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColors): void {
   const { c, layout } = ctx;
   c.font = FONT;
@@ -106,12 +105,12 @@ function drawLiquidity(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColors): v
     const x1 = xOf(sweep.idx, ctx);
     const y = Math.round(yOf(sweep.level, ctx)) + 0.5;
     if (x1 < layout.x || x0 > layout.r || y < layout.y || y > layout.b) continue;
-    c.strokeStyle = rgba(SWEEP_COLOR, 0.55);
+    c.strokeStyle = rgba(theme.amber, 0.55);
     c.beginPath();
     c.moveTo(x0, y);
     c.lineTo(x1, y);
     c.stroke();
-    c.fillStyle = SWEEP_COLOR;
+    c.fillStyle = theme.amber;
     c.textAlign = "center";
     c.fillText(sweep.dir === "bear" ? "▼ SWEEP" : "▲ SWEEP", x1, y + (sweep.dir === "bear" ? -9 : 10));
     c.textAlign = "left";
@@ -149,11 +148,11 @@ function drawPremiumDiscount(ctx: SmcContext, smc: SmcAnalysis, theme: ThemeColo
     c.fillRect(x0, yHi, layout.r - x0, yMid - yHi);
     c.fillStyle = rgba(theme.bid, 0.05);
     c.fillRect(x0, yMid, layout.r - x0, yLo - yMid);
-    drawDashedLevel(ctx, range.mid, range.fromIdx, "EQ", "rgba(140,160,191,0.7)");
+    drawDashedLevel(ctx, range.mid, range.fromIdx, "EQ", rgba(theme.muted, 0.7));
   }
   if (smc.daily) {
-    drawDashedLevel(ctx, smc.daily.pdh, smc.daily.fromIdx, "PDH", "rgba(63,193,255,0.8)");
-    drawDashedLevel(ctx, smc.daily.pdl, smc.daily.fromIdx, "PDL", "rgba(63,193,255,0.8)");
+    drawDashedLevel(ctx, smc.daily.pdh, smc.daily.fromIdx, "PDH", rgba(theme.cyan, 0.8));
+    drawDashedLevel(ctx, smc.daily.pdl, smc.daily.fromIdx, "PDL", rgba(theme.cyan, 0.8));
   }
 }
 

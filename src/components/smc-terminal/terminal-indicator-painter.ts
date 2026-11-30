@@ -10,13 +10,10 @@ interface PaintContext {
   viewport: ViewportState;
   bw: number;
   labels?: LabelHit[];
+  theme: ThemeColors;
 }
 
 const FONT = '600 8px "IBM Plex Mono", monospace';
-const FAST_COLOR = "#3FC1FF";
-const SLOW_COLOR = "#C77DFF";
-const VWAP_COLOR = "#FFB224";
-const NEUTRAL = "#8CA0BF";
 // Event tags per density: the lines carry the picture, the tags only mark what just changed.
 const MAX_EVENTS = [3, 8, 16] as const;
 const LABEL: Record<IndicatorEvent["kind"], string> = {
@@ -66,7 +63,7 @@ function drawCurve(ctx: PaintContext, values: number[], range: { i0: number; i1:
 
 function drawEvent(ctx: PaintContext, e: IndicatorEvent, bars: SimulationState["bars"], theme: ThemeColors): void {
   const { c } = ctx;
-  const col = e.dir === 1 ? theme.bid : e.dir === -1 ? theme.ask : NEUTRAL;
+  const col = e.dir === 1 ? theme.bid : e.dir === -1 ? theme.ask : theme.muted;
   const arrow = e.dir === 1 ? " ▲" : e.dir === -1 ? " ▼" : "";
   const text = `${LABEL[e.kind]}${arrow}`;
   const x = xOf(e.idx, ctx);
@@ -83,7 +80,7 @@ function drawEvent(ctx: PaintContext, e: IndicatorEvent, bars: SimulationState["
   c.font = FONT;
   const w = c.measureText(text).width + 8;
   drawRoundRect(c, x - w / 2, y - 6, w, 12, 4);
-  c.fillStyle = "rgba(7,13,26,0.8)";
+  c.fillStyle = rgba(theme.bg1, 0.8);
   c.fill();
   c.strokeStyle = rgba(col, 0.7);
   c.stroke();
@@ -101,9 +98,9 @@ export function drawIndicatorLayers(
   const { series, events } = analysisFor(state, Math.min(floor, state.bars.length));
   ctx.c.save();
   if (options.lines) {
-    drawCurve(ctx, series.slow, range, SLOW_COLOR);
-    drawCurve(ctx, series.fast, range, FAST_COLOR);
-    drawCurve(ctx, series.vwap, range, VWAP_COLOR, [5, 4]);
+    drawCurve(ctx, series.slow, range, theme.magenta);
+    drawCurve(ctx, series.fast, range, theme.cyan);
+    drawCurve(ctx, series.vwap, range, theme.amber, [5, 4]);
   }
   if (options.events) {
     const { focus } = options;

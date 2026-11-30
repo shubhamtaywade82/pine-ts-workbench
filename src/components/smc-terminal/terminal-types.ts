@@ -22,7 +22,7 @@ import { INTERVAL_MS, SUPPORTED_SYMBOLS, type ChartInterval } from "@/lib/public
 export const TERMINAL_SYMBOLS = SUPPORTED_SYMBOLS.filter((s) => s.provider === "binance");
 export const DEFAULT_SYMBOL = "SOLUSDT";
 
-export type ThemeName = "ion" | "classic" | "ultra";
+export type ThemeName = "ion" | "dark" | "black" | "classic" | "ultra" | "nord" | "light";
 export type CandleStyle = "hollow" | "solid";
 export type RaySpan = "birth" | "window" | "full";
 export type WallEventType = "wall" | "pull" | "held" | "brk";
@@ -49,16 +49,76 @@ export const LEGEND_ITEMS: ReadonlyArray<{ mark: string; name: string; meaning: 
   { mark: "✕", name: "pulled", meaning: "wall vanished (cancelled or filled)", color: "var(--amber)" },
 ];
 
+/** One palette for both the CSS chrome (as custom properties) and the canvas painters. Hex only: painters mix alpha in. */
 export interface ThemeColors {
-  readonly bid: string;
-  readonly ask: string;
+  readonly label: string;
+  readonly scheme: "dark" | "light";
+  readonly bg0: string; readonly bg1: string; readonly surface: string; readonly surface2: string; readonly overlay: string;
+  readonly line: string; readonly line2: string; readonly text: string; readonly muted: string; readonly faint: string;
+  readonly bid: string; readonly ask: string;
+  readonly amber: string; readonly cyan: string; readonly lime: string; readonly violet: string; readonly magenta: string;
+  /** False drops the tinted background glow, so the backdrop is the bare bg0. */
+  readonly glow: boolean;
 }
 
+const ION_SURFACES = {
+  bg0: "#04070F", bg1: "#070D1A", surface: "#0B1424", surface2: "#101C30", overlay: "#152441",
+  line: "#182742", line2: "#24375E", text: "#E9EFFA", muted: "#8CA0BF", faint: "#5A6C8C",
+} as const;
+
 export const THEMES: Record<ThemeName, ThemeColors> = {
-  ion: { bid: "#19E3B1", ask: "#FF4D6D" },
-  classic: { bid: "#22D07E", ask: "#FF5A52" },
-  ultra: { bid: "#8F7BFF", ask: "#FFB224" },
+  ion: {
+    label: "Ion", scheme: "dark", glow: true, ...ION_SURFACES, bid: "#19E3B1", ask: "#FF4D6D",
+    amber: "#FFB224", cyan: "#3FC1FF", lime: "#9BE84C", violet: "#8F7BFF", magenta: "#C77DFF",
+  },
+  // Neutral greys with no blue cast, for long sessions where the tinted Ion background tires the eye.
+  dark: {
+    label: "Dark", scheme: "dark", glow: true,
+    bg0: "#0B0E11", bg1: "#111418", surface: "#181A20", surface2: "#1E2329", overlay: "#2B3139",
+    line: "#2B3139", line2: "#3C434D", text: "#EAECEF", muted: "#929AA5", faint: "#5E6673",
+    bid: "#0ECB81", ask: "#F6465D", amber: "#F0B90B", cyan: "#3DA9FC", lime: "#9BD84C", violet: "#9C7CFF", magenta: "#D07CF0",
+  },
+  // Pure #000 for OLED panels and dark rooms: no glow, panels only a step above black.
+  black: {
+    label: "Black", scheme: "dark", glow: false,
+    bg0: "#000000", bg1: "#000000", surface: "#0A0A0A", surface2: "#111111", overlay: "#1A1A1A",
+    line: "#1C1C1C", line2: "#2A2A2A", text: "#E6E6E6", muted: "#8A8A8A", faint: "#555555",
+    bid: "#00D395", ask: "#FF3B5C", amber: "#FFB224", cyan: "#3FC1FF", lime: "#9BE84C", violet: "#9C7CFF", magenta: "#D07CF0",
+  },
+  classic: {
+    label: "Classic", scheme: "dark", glow: true,
+    bg0: "#131722", bg1: "#161A25", surface: "#1E222D", surface2: "#232734", overlay: "#2A2E39",
+    line: "#2A2E39", line2: "#363A45", text: "#D1D4DC", muted: "#9598A1", faint: "#6A6D78",
+    bid: "#26A69A", ask: "#EF5350", amber: "#FF9800", cyan: "#42A5F5", lime: "#9CCC65", violet: "#7E57C2", magenta: "#BA68C8",
+  },
+  // Okabe-Ito hues: buy/sell and every accent stay distinct under the common colour-vision deficiencies.
+  ultra: {
+    label: "Colour-safe", scheme: "dark", glow: true, ...ION_SURFACES, bid: "#56B4E9", ask: "#E69F00",
+    amber: "#F0E442", cyan: "#7FD3FF", lime: "#009E73", violet: "#CC79A7", magenta: "#D55E00",
+  },
+  nord: {
+    label: "Nord", scheme: "dark", glow: true,
+    bg0: "#1F232B", bg1: "#242933", surface: "#2E3440", surface2: "#3B4252", overlay: "#434C5E",
+    line: "#3B4252", line2: "#4C566A", text: "#ECEFF4", muted: "#A3ABBA", faint: "#6E7889",
+    bid: "#A3BE8C", ask: "#BF616A", amber: "#EBCB8B", cyan: "#88C0D0", lime: "#8FBCBB", violet: "#B48EAD", magenta: "#D08770",
+  },
+  light: {
+    label: "Light", scheme: "light", glow: true,
+    bg0: "#F3F6FB", bg1: "#FFFFFF", surface: "#FFFFFF", surface2: "#EEF2F8", overlay: "#E2E9F4",
+    line: "#DCE3EE", line2: "#C3CEDF", text: "#131A2A", muted: "#4E5D78", faint: "#7D8AA1",
+    bid: "#089981", ask: "#F23645", amber: "#B86E00", cyan: "#1E6FD9", lime: "#4D8F00", violet: "#6A4FE0", magenta: "#A63BC4",
+  },
 };
+
+/** The palette as the CSS custom properties the stylesheet reads. */
+export function themeCssVars(t: ThemeColors): Record<string, string> {
+  return {
+    "--bg0": t.bg0, "--bg1": t.bg1, "--surface": t.surface, "--surface2": t.surface2, "--overlay": t.overlay,
+    "--line": t.line, "--line2": t.line2, "--text": t.text, "--muted": t.muted, "--faint": t.faint,
+    "--bid": t.bid, "--ask": t.ask, "--amber": t.amber, "--cyan": t.cyan, "--lime": t.lime, "--violet": t.violet,
+    "--magenta": t.magenta, "--glow": t.glow ? "1" : "0", colorScheme: t.scheme,
+  };
+}
 
 export interface Bar {
   t: number;

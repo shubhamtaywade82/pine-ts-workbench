@@ -10,13 +10,10 @@ interface FlowContext {
   layout: PlotLayout;
   viewport: ViewportState;
   bw: number;
+  theme: ThemeColors;
 }
 
 const FONT = '600 9px "IBM Plex Mono", monospace';
-const CVD_COLOR = "#D7F75A";
-const EXHAUST_COLOR = "rgba(200,212,235,0.7)";
-const PRICE_DIVERGENCE_COLOR = "#FF5A52";
-const CVD_DIVERGENCE_COLOR = "#22D07E";
 // A held level stays relevant for a short while after the absorption; longer rays turn into clutter.
 const HELD_LEVEL_BARS = 12;
 // CVD strip sits just above the volume bars (bottom 15% of the plot).
@@ -73,12 +70,12 @@ function drawExhaustion(ctx: FlowContext, mark: FlowMark, state: SimulationState
   const x1 = xOf(mark.idx, ctx) + ctx.bw / 2;
   const y0 = yOf(Math.max(...run.map((b) => b.h)), ctx) - 3;
   const y1 = yOf(Math.min(...run.map((b) => b.l)), ctx) + 3;
-  c.strokeStyle = EXHAUST_COLOR;
+  c.strokeStyle = rgba(ctx.theme.text, 0.7);
   c.setLineDash([3, 3]);
   c.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, x1 - x0, y1 - y0);
   c.setLineDash([]);
   if (density < 1) return;
-  c.fillStyle = EXHAUST_COLOR;
+  c.fillStyle = rgba(ctx.theme.text, 0.7);
   c.textAlign = "left";
   c.fillText("EXH", x0, mark.dir === "bull" ? y1 + 9 : y0 - 8);
 }
@@ -109,14 +106,14 @@ function drawCvd(ctx: FlowContext, flow: FlowAnalysis, state: SimulationState, r
   const yCvd = cvdScale(flow, i0, i1, ctx);
   if (!yCvd) return;
   const last = Math.min(i1, flow.cvd.length - 1);
-  c.strokeStyle = rgba(CVD_COLOR, 0.75);
+  c.strokeStyle = rgba(ctx.theme.lime, 0.75);
   c.beginPath();
   for (let i = Math.max(0, i0); i <= last; i++) {
     if (i === Math.max(0, i0)) c.moveTo(xOf(i, ctx), yCvd(i));
     else c.lineTo(xOf(i, ctx), yCvd(i));
   }
   c.stroke();
-  c.fillStyle = rgba(CVD_COLOR, 0.7);
+  c.fillStyle = rgba(ctx.theme.lime, 0.7);
   c.textAlign = "left";
   c.fillText("CVD", layout.x + 4, layout.b - layout.h * CVD_TOP_FRACTION - 6);
   for (const div of flow.divergences) {
@@ -124,9 +121,9 @@ function drawCvd(ctx: FlowContext, flow: FlowAnalysis, state: SimulationState, r
     if (focus && (div.toIdx < focus.fromIdx || !focus.allows("CVD DIV", div.dir === "bull" ? 1 : -1))) continue;
     const [xa, xb] = [xOf(div.fromIdx, ctx), xOf(div.toIdx, ctx)];
     const key = div.dir === "bull" ? "l" : "h";
-    drawSegment(c, xa, yOf(state.bars[div.fromIdx][key], ctx), xb, yOf(state.bars[div.toIdx][key], ctx), PRICE_DIVERGENCE_COLOR);
-    drawSegment(c, xa, yCvd(div.fromIdx), xb, yCvd(div.toIdx), CVD_DIVERGENCE_COLOR);
-    c.fillStyle = CVD_DIVERGENCE_COLOR;
+    drawSegment(c, xa, yOf(state.bars[div.fromIdx][key], ctx), xb, yOf(state.bars[div.toIdx][key], ctx), ctx.theme.ask);
+    drawSegment(c, xa, yCvd(div.fromIdx), xb, yCvd(div.toIdx), ctx.theme.bid);
+    c.fillStyle = ctx.theme.bid;
     c.fillText(div.dir === "bull" ? "CVD DIV ▲" : "CVD DIV ▼", xb + 4, yCvd(div.toIdx));
   }
 }

@@ -183,6 +183,8 @@ interface TerminalHeaderProps {
   levelCount: number;
   onTimeframeChange: (tf: number) => void;
   onToggleSound: () => void;
+  isLightTheme: boolean;
+  onToggleTheme: () => void;
   onToggleKill: () => void;
   onToggleLiveFeed: () => void;
   onToggleSidebar: () => void;
@@ -191,7 +193,7 @@ interface TerminalHeaderProps {
 export function TerminalHeader({
   curPrice, priceDecimals, openPrice, timeframe, symbol, venue, mark, onVenueChange, context, onSymbolChange, currentTime, isSoundOn, isHalted,
   isLiveFeed, liveStatus, onRetry, levelCount, onTimeframeChange,
-  onToggleSound, onToggleKill, onToggleLiveFeed, onToggleSidebar,
+  onToggleSound, isLightTheme, onToggleTheme, onToggleKill, onToggleLiveFeed, onToggleSidebar,
 }: TerminalHeaderProps): React.JSX.Element {
   const delta = curPrice - openPrice;
   const pct = openPrice ? (delta / openPrice) * 100 : 0;
@@ -233,6 +235,9 @@ export function TerminalHeader({
         title={isLiveFeed && liveStatus === "failed" ? "Retry now" : "Click to toggle between real Binance WebSocket and Replay Simulation"}
       >
         {isLiveFeed ? LIVE_STATUS_LABEL[liveStatus] : "DRY-RUN SIM"}
+      </button>
+      <button type="button" className={styles.hbtn} onClick={onToggleTheme} title={isLightTheme ? "Switch to dark mode" : "Switch to light mode"} aria-label={isLightTheme ? "Dark mode" : "Light mode"}>
+        {isLightTheme ? "☾" : "☀"}
       </button>
       <button
         type="button"

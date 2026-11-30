@@ -16,7 +16,6 @@ interface Rect { x: number; y: number; w: number; h: number }
 
 const FONT = '700 9px "IBM Plex Mono", monospace';
 const NOTE_FONT = '600 8px "IBM Plex Mono", monospace';
-const NEUTRAL = "#8CA0BF";
 const PILL_H = 15;
 const GAP = 7;
 // How many of the newest labels may show at each density, and how many of those carry their measured note.
@@ -28,7 +27,7 @@ const xOf = (i: number, ctx: PaintContext): number =>
   ctx.layout.x + (i - (ctx.viewport.center - ctx.viewport.visible / 2)) * ctx.bw + ctx.bw / 2;
 const yOf = (p: number, ctx: PaintContext): number =>
   ctx.layout.y + ((ctx.viewport.maxP - p) / (ctx.viewport.maxP - ctx.viewport.minP)) * ctx.layout.h;
-const colourOf = (d: CandleDetection, t: ThemeColors): string => (d.dir === "bull" ? t.bid : d.dir === "bear" ? t.ask : NEUTRAL);
+const colourOf = (d: CandleDetection, t: ThemeColors): string => (d.dir === "bull" ? t.bid : d.dir === "bear" ? t.ask : t.muted);
 const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 let cache: { bars: unknown; count: number; result: CandleDetection[] } | undefined;

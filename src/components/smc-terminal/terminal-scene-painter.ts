@@ -18,6 +18,7 @@ interface SceneContext {
   bw: number;
   /** Collects every hoverable label drawn this frame. */
   labels: LabelHit[];
+  theme: ThemeColors;
 }
 
 export interface SceneHits {
@@ -33,7 +34,6 @@ const Y = (p: number, v: ViewportState, l: PlotLayout): number =>
 
 const TARGET_AXIS_LINES = 10;
 const INHERITED_FADE_PX = 60;
-const GRID_COLOR = "#2A3F66";
 
 /** Round 1/2/5 x 10^n step giving ~TARGET_AXIS_LINES lines, never finer than one tick. */
 function niceAxisStep(range: number, tick: number): number {
@@ -47,7 +47,7 @@ function niceAxisStep(range: number, tick: number): number {
 function drawGrid(ctx: SceneContext, pstep: number, i0: number, i1: number, alpha: number): void {
   const { c, layout, viewport: v, bw } = ctx;
   c.lineWidth = 1;
-  c.strokeStyle = rgba(GRID_COLOR, alpha);
+  c.strokeStyle = rgba(ctx.theme.line2, alpha);
   const startIdx = Math.ceil(v.minP / pstep);
   const endIdx = Math.floor(v.maxP / pstep);
   for (let k = startIdx; k <= endIdx; k++) {
@@ -192,7 +192,7 @@ function drawCandles(ctx: SceneContext, state: SimulationState, i0: number, i1: 
     c.lineTo(x, Y(b.l, v, layout));
     c.stroke();
     if (params.candle === "hollow" && up) {
-      c.fillStyle = "rgba(7,13,26,0.85)";
+      c.fillStyle = rgba(theme.bg1, 0.85);
       c.fillRect(x - bodyW / 2, top, bodyW, hgt);
       c.lineWidth = 1.3;
       c.strokeRect(x - bodyW / 2 + 0.5, top + 0.5, bodyW - 1, Math.max(1, hgt - 1));
@@ -205,17 +205,17 @@ function drawCandles(ctx: SceneContext, state: SimulationState, i0: number, i1: 
 
 function drawAxes(ctx: SceneContext, state: SimulationState, pstep: number, i0: number, i1: number, axisW: number, timeH: number, totalW: number, totalH: number): void {
   const { c, layout, viewport: v, bw } = ctx;
-  c.fillStyle = "#0B1424";
+  c.fillStyle = ctx.theme.surface;
   c.fillRect(layout.r + 1, 0, axisW, totalH);
   c.fillRect(0, layout.b + 1, totalW, timeH);
-  c.strokeStyle = "#1B2B4A";
+  c.strokeStyle = ctx.theme.line;
   c.beginPath();
   c.moveTo(layout.r + 0.5, 0);
   c.lineTo(layout.r + 0.5, totalH);
   c.moveTo(0, layout.b + 0.5);
   c.lineTo(totalW, layout.b + 0.5);
   c.stroke();
-  c.fillStyle = "#5A6C8C";
+  c.fillStyle = ctx.theme.faint;
   c.font = '10px "IBM Plex Mono", monospace';
   c.textAlign = "left";
   c.textBaseline = "middle";
@@ -280,7 +280,7 @@ export function drawScene(
   const i1 = Math.min(floor - 1, state.bars.length - 1, Math.ceil(left + viewport.visible) + 1);
   const range = viewport.maxP - viewport.minP;
   const pstep = niceAxisStep(range, state.tick);
-  const ctx: SceneContext = { c, layout, viewport, bw, labels: [] };
+  const ctx: SceneContext = { c, layout, viewport, bw, labels: [], theme };
   const focus = params.focus ? buildFocusFilter(state.bars, Math.min(floor, state.bars.length)) : undefined;
 
   // Focus draws at minimal density (fewest labels per layer) without the long anatomy notes. On 1s/1m a typical bar
@@ -301,14 +301,14 @@ export function drawScene(
   if ((p.ma || p.indicators) && i1 >= i0) {
     drawIndicatorLayers(ctx, state, floor, { i0, i1 }, theme, { lines: p.ma, events: p.indicators, density: p.density, focus });
   }
-  if (p.oi && state.oi && i1 >= i0) drawOiStrip(c, state.oi, { i0, i1 }, layout, viewport);
+  if (p.oi && state.oi && i1 >= i0) drawOiStrip(ctx, state.oi, { i0, i1 });
   if (p.oi && state.liquidations && i1 >= i0) drawLiquidations(ctx, state.bars, state.liquidations, { i0, i1 }, theme);
   if (p.formations && i1 >= i0) drawFormationLayers(ctx, state, floor, { i0, i1 }, theme, { density: p.density, focus });
   if (p.candles && i1 >= i0) drawCandleLayers(ctx, state, floor, { i0, i1 }, theme, { density: p.density, anatomy: p.anatomy, focus });
 
   if (highlightPrice != null && highlightPrice >= viewport.minP && highlightPrice <= viewport.maxP) {
     const y = Math.round(Y(highlightPrice, viewport, layout)) + 0.5;
-    c.strokeStyle = "#3FC1FF";
+    c.strokeStyle = theme.cyan;
     c.lineWidth = 1.4;
     c.globalAlpha = 0.8;
     c.setLineDash([6, 4]);

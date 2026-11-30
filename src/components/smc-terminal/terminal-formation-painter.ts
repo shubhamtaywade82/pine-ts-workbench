@@ -11,11 +11,11 @@ interface PaintContext {
   viewport: ViewportState;
   bw: number;
   labels?: LabelHit[];
+  theme: ThemeColors;
 }
 
 const FONT = '700 9px "IBM Plex Mono", monospace';
 const SMALL_FONT = '600 8px "IBM Plex Mono", monospace';
-const NEUTRAL = "#3FC1FF";
 // Newest formations shown per density: one on minimal keeps the chart readable.
 const MAX_SHOWN = [1, 3, 6] as const;
 const STATUS_LABEL: Record<Formation["status"], string> = {
@@ -27,7 +27,7 @@ const xOf = (i: number, ctx: PaintContext): number =>
   ctx.layout.x + (i - (ctx.viewport.center - ctx.viewport.visible / 2)) * ctx.bw + ctx.bw / 2;
 const yOf = (p: number, ctx: PaintContext): number =>
   ctx.layout.y + ((ctx.viewport.maxP - p) / (ctx.viewport.maxP - ctx.viewport.minP)) * ctx.layout.h;
-const colourOf = (f: Formation, t: ThemeColors): string => (f.dir === "bull" ? t.bid : f.dir === "bear" ? t.ask : NEUTRAL);
+const colourOf = (f: Formation, t: ThemeColors): string => (f.dir === "bull" ? t.bid : f.dir === "bear" ? t.ask : t.cyan);
 
 let cache: { bars: unknown; count: number; result: Formation[] } | undefined;
 
@@ -62,7 +62,7 @@ function drawTag(ctx: PaintContext, x: number, y: number, text: string, col: str
   c.font = font;
   const w = c.measureText(text).width + 10;
   drawRoundRect(c, x - w / 2, y - 7, w, 14, 6);
-  c.fillStyle = "rgba(7,13,26,0.85)";
+  c.fillStyle = rgba(ctx.theme.bg1, 0.85);
   c.fill();
   c.strokeStyle = rgba(col, 0.85);
   c.stroke();

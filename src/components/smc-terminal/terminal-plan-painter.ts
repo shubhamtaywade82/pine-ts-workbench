@@ -5,7 +5,8 @@ import type { TradePlan } from "./terminal-trade-plan";
 const ZONE_ALPHA = 0.07;
 const LINE_ALPHA = 0.9;
 
-function drawLevel(c: CanvasRenderingContext2D, y: number, label: string, color: string, l: PlotLayout): void {
+function drawLevel(c: CanvasRenderingContext2D, y: number, label: string, colors: { line: string; ink: string }, l: PlotLayout): void {
+  const color = colors.line;
   c.globalAlpha = LINE_ALPHA;
   c.strokeStyle = color;
   c.lineWidth = 1.2;
@@ -19,7 +20,7 @@ function drawLevel(c: CanvasRenderingContext2D, y: number, label: string, color:
   const width = c.measureText(label).width + 10;
   c.fillStyle = color;
   c.fillRect(l.x + 6, y - 8, width, 16);
-  c.fillStyle = "#04070F";
+  c.fillStyle = colors.ink;
   c.textAlign = "left";
   c.textBaseline = "middle";
   c.fillText(label, l.x + 11, y + 0.5);
@@ -41,7 +42,7 @@ export function drawTradePlan(
   zone(yEntry, yStop, theme.ask);
   zone(yEntry, yTarget, theme.bid);
   const pct = (p: number): string => `${(((p - plan.entry) / plan.entry) * 100).toFixed(2)}%`;
-  drawLevel(c, yEntry, `ENTRY ${fmtP(plan.entry, decimals)}`, "#E9EFFA", layout);
-  drawLevel(c, yStop, `STOP ${fmtP(plan.stop, decimals)}  ${pct(plan.stop)}`, theme.ask, layout);
-  drawLevel(c, yTarget, `TARGET ${fmtP(plan.target, decimals)}  ${pct(plan.target)}`, theme.bid, layout);
+  drawLevel(c, yEntry, `ENTRY ${fmtP(plan.entry, decimals)}`, { line: theme.text, ink: theme.bg0 }, layout);
+  drawLevel(c, yStop, `STOP ${fmtP(plan.stop, decimals)}  ${pct(plan.stop)}`, { line: theme.ask, ink: theme.bg0 }, layout);
+  drawLevel(c, yTarget, `TARGET ${fmtP(plan.target, decimals)}  ${pct(plan.target)}`, { line: theme.bid, ink: theme.bg0 }, layout);
 }

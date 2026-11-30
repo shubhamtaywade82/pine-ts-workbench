@@ -1,14 +1,13 @@
-import type { PlotLayout, ViewportState } from "./terminal-types";
+import type { PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
 
-const OI_COLOR = "#3FC1FF";
+interface PaintContext { c: CanvasRenderingContext2D; layout: PlotLayout; viewport: ViewportState; theme: ThemeColors }
+
 // The open-interest strip sits above the CVD strip (which spans 18–34% up from the plot bottom).
 const TOP_FRACTION = 0.48;
 const BOTTOM_FRACTION = 0.36;
 
 /** Open interest at each bar close as a line in its own band, scaled to the visible range. */
-export function drawOiStrip(
-  c: CanvasRenderingContext2D, oi: number[], range: { i0: number; i1: number }, layout: PlotLayout, viewport: ViewportState,
-): void {
+export function drawOiStrip({ c, layout, viewport, theme }: PaintContext, oi: number[], range: { i0: number; i1: number }): void {
   const visible = oi.slice(Math.max(0, range.i0), range.i1 + 1).filter((v) => !Number.isNaN(v));
   if (visible.length < 2) return;
   const [lo, hi] = [Math.min(...visible), Math.max(...visible)];
@@ -18,7 +17,7 @@ export function drawOiStrip(
   const bw = layout.w / viewport.visible;
   const xOf = (i: number): number => layout.x + (i - (viewport.center - viewport.visible / 2)) * bw + bw / 2;
   c.save();
-  c.strokeStyle = OI_COLOR;
+  c.strokeStyle = theme.cyan;
   c.globalAlpha = 0.8;
   c.lineWidth = 1.2;
   c.beginPath();
@@ -31,7 +30,7 @@ export function drawOiStrip(
   }
   c.stroke();
   c.font = '600 8px "IBM Plex Mono", monospace';
-  c.fillStyle = OI_COLOR;
+  c.fillStyle = theme.cyan;
   c.textAlign = "left";
   c.textBaseline = "top";
   c.fillText("OPEN INTEREST", layout.x + 4, top);

@@ -2,8 +2,6 @@ import type { HtfLevel } from "./terminal-htf-levels";
 import type { PlotLayout, ThemeColors, ViewportState } from "./terminal-types";
 import { rgba } from "./terminal-formatters";
 
-const NEUTRAL = "#8CA0BF";
-
 /** Higher-timeframe levels as full-width bands (zones) or lines, labelled at the left edge. */
 export function drawHtfLevels(c: CanvasRenderingContext2D, levels: HtfLevel[], layout: PlotLayout, viewport: ViewportState, theme: ThemeColors): void {
   const yOf = (p: number): number => layout.y + ((viewport.maxP - p) / (viewport.maxP - viewport.minP)) * layout.h;
@@ -14,7 +12,7 @@ export function drawHtfLevels(c: CanvasRenderingContext2D, levels: HtfLevel[], l
   for (const l of levels) {
     const [top, bottom] = [yOf(l.hi), yOf(l.lo)];
     if (bottom < layout.y || top > layout.b) continue;
-    const col = l.dir === 1 ? theme.bid : l.dir === -1 ? theme.ask : NEUTRAL;
+    const col = l.dir === 1 ? theme.bid : l.dir === -1 ? theme.ask : theme.muted;
     if (l.hi > l.lo) {
       c.fillStyle = rgba(col, 0.07);
       c.fillRect(layout.x, top, layout.w, Math.max(1, bottom - top));

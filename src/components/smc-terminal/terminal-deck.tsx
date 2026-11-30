@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import styles from "./smc-terminal.module.css";
 import { binOptions } from "./terminal-simulation";
 import { fmtP, tickDecimals } from "./terminal-formatters";
-import type { CandleStyle, RaySpan, TerminalParams, ThemeName } from "./terminal-types";
+import { THEMES, type CandleStyle, type RaySpan, type TerminalParams, type ThemeName } from "./terminal-types";
 
 interface TerminalDeckProps {
   params: TerminalParams;
@@ -78,9 +78,7 @@ function SettingsPanel({ params, seed, tick, onParamChange, onReseed, onResetVie
           <option value="solid">Solid</option>
         </select>
         <select className={styles.sortSel} value={params.theme} onChange={(e) => onParamChange("theme", e.target.value as ThemeName)}>
-          <option value="ion">Ion</option>
-          <option value="classic">Classic</option>
-          <option value="ultra">Ultraviolet</option>
+          {(Object.keys(THEMES) as ThemeName[]).map((name) => <option key={name} value={name}>{THEMES[name].label}</option>)}
         </select>
         <select className={styles.sortSel} value={params.density} onChange={(e) => onParamChange("density", Number(e.target.value))}>
           <option value="0">Minimal</option>
