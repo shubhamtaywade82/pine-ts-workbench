@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { SimulationState } from "./terminal-simulation";
 import type { MarketContext } from "./terminal-market-context";
-import type { DetectedTrigger } from "./terminal-triggers";
-import { computeKeyLevels, suggestPlan } from "./terminal-key-levels";
-import { buildTev1Snapshot, candidateOf, requestTev1, type Tev1Read } from "./terminal-tev1";
+import { buildTev1Snapshot, requestTev1, type Tev1Read } from "./terminal-tev1";
 
 interface Inputs {
   symbol: string;
@@ -11,46 +9,32 @@ interface Inputs {
   closedBars: number;
   context?: MarketContext;
   isLive: boolean;
-  /** Journal-only sink: the model's approvals are measured like any trigger before anything may rely on them. */
-  record: (triggers: DetectedTrigger[]) => void;
 }
 
 const MIN_BARS = 40;
 
 /**
- * Asks the local tev1 decision model for a read on each closed bar: one call without a trade for the regime pill,
- * and one each for the long and short the levels suggest, whose approvals go to the journal. Never gates anything.
+ * Asks the local tev1 decision model for a regime read on each closed bar, for the pill. Never gates anything.
+ * Per-side candidate approvals were dropped: journaled 2026-11-29/30, tev1 approved both long and short on
+ * 118 of 121 bars, so its approvals carried no directional information.
  */
-export function useTev1({ symbol, state, closedBars, context, isLive, record }: Inputs): Tev1Read | undefined {
+export function useTev1({ symbol, state, closedBars, context, isLive }: Inputs): Tev1Read | undefined {
   const [read, setRead] = useState<Tev1Read | undefined>(undefined);
-  const latest = useRef({ state, context, record });
-  // Synced in an effect, before the bar-close effect below reads it.
-  useEffect(() => { latest.current = { state, context, record }; });
 
   useEffect(() => setRead(undefined), [symbol]);
 
   useEffect(() => {
-    // One-second bars would mean three model calls a second on a shared local GPU/CPU.
+    // One-second bars would mean a model call a second on a shared local GPU/CPU.
     if (!isLive || closedBars < MIN_BARS || state.tf < 1) return undefined;
     const abort = new AbortController();
-    const { state: s, context: ctx, record: sink } = latest.current;
-    const input = { symbol, state: s, count: closedBars, context: ctx, isLive };
-    const last = s.bars[closedBars - 1];
-    void (async () => {
-      try {
-        setRead(await requestTev1(buildTev1Snapshot(input), abort.signal));
-        const levels = computeKeyLevels(s, closedBars, last.c);
-        const approvals: DetectedTrigger[] = [];
-        for (const side of ["long", "short"] as const) {
-          const verdict = await requestTev1(buildTev1Snapshot(input, candidateOf(suggestPlan(side, last.c, levels))), abort.signal);
-          if (verdict.decision === "APPROVE") approvals.push({ kind: "TEV1 APPROVE", dir: side === "long" ? 1 : -1, t: last.t, price: last.c });
-        }
-        sink(approvals);
-      } catch (error) {
+    const snapshot = buildTev1Snapshot({ symbol, state, count: closedBars, context, isLive });
+    requestTev1(snapshot, abort.signal)
+      .then(setRead)
+      .catch((error: unknown) => {
         if (!abort.signal.aborted) setRead({ latencyMs: 0, error: error instanceof Error ? error.message : "unreachable" });
-      }
-    })();
+      });
     return () => abort.abort();
+    // Only a newly closed bar should trigger a call; state and context change every tick.
   }, [symbol, closedBars, isLive, state.tf]);
 
   return read;

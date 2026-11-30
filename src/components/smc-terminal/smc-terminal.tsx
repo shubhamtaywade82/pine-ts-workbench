@@ -87,7 +87,7 @@ export function SmcTerminal(): React.JSX.Element {
   const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
   const insights = useAutoInsights({ symbol: journalSymbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
   ingestRef.current = insights.ingest;
-  const tev1Read = useTev1({ symbol, state: ui.sim, closedBars, context: marketContext, isLive: isLiveFeed, record: insights.recordSilently });
+  const tev1Read = useTev1({ symbol, state: ui.sim, closedBars, context: marketContext, isLive: isLiveFeed });
   const updateWatch = useCallback((patch: Partial<WatchSettings>) => {
     setWatchSettings((current) => { const next = { ...current, ...patch }; saveWatchSettings(window.localStorage, next); return next; });
   }, []);
