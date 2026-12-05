@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.7.0](https://github.com/shubhamtaywade82/pine-ts-workbench/compare/v0.6.0...v0.7.0) (2026-12-05)
+
+
+### Features
+
+* **chart:** enhance trade flow visualization with new flow causes and particle types ([da4f9d7](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/da4f9d7f39421457c7a74f5c8de66018ed0fcdcd))
+* **flowread:** add crypto futures order flow, options Greeks, and dynamic chart callout ([5e0649d](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/5e0649d6d503df26c5eb1e53358f588b49782a92))
+* **order-book:** implement futures event handling and enhance snapshot logic ([e9e302d](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/e9e302dc65a44df9a0d6a1f72379d8b78ec9d5fd))
+* **smc-terminal:** add higher-timeframe levels functionality and integrate into terminal ([bf129c7](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/bf129c75540cb6f9400a77ce595903eef5fc8f81))
+* **smc-terminal:** add signal panel and enhance divergence detection ([461ac19](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/461ac19d25b4b29361aad4ea1d885fdacc463f49))
+* **smc-terminal:** enhance candle analysis and introduce formation detection ([fdc9ef1](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/fdc9ef1acdb063956f4104d710f7dfef385eccb7))
+* **smc-terminal:** enhance label handling and introduce new chart formations ([85a5a5a](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/85a5a5a583d730f2d9d32c3c598d0a1de0146feb))
+* **smc-terminal:** enhance live feed status handling and scene input management ([decd6c3](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/decd6c32de860bce53b14f1d0fb11809947ea2fa))
+* **smc-terminal:** enhance responsiveness and improve formatting ([f9697c4](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/f9697c479e767168a82706f43534494fc4a8bce1))
+* **smc-terminal:** enhance terminal functionality with liquidity tape and event timestamping ([5fce24c](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/5fce24c3d32cbf5166c9745434e336e2d49ce985))
+* **smc-terminal:** enhance terminal functionality with new timeframe picker and refactor components ([3f38c3a](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/3f38c3a5cafee8f5ba326277240da9a84dcbebf4))
+* **smc-terminal:** enhance terminal layout and interactivity ([0587a9d](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/0587a9d280bd5b88f917e125a72b4618fc891103))
+* **smc-terminal:** enhance theme management and visual consistency across components ([4655f86](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/4655f86c49235a2f52e9e77c37cb852132cc808a))
+* **smc-terminal:** implement inherited wall tracking and improve simulation state management ([80690d4](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/80690d40c6e393cb6f7a58fe234174ab85cf2720))
+* **smc-terminal:** implement multi-timeframe watch functionality and enhance insights ([26c9414](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/26c9414e54a0c9a3eac7adbdd66fa26f9b403fdd))
+* **smc-terminal:** improve price chip positioning and add leader lines for clarity ([6abb7bb](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/6abb7bba2aa6be254b97b4607b9e4efd4005280e))
+* **smc-terminal:** integrate AI explanation features and enhance terminal components ([302dd63](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/302dd63df22143cea22299acc82ee7f729c04fab))
+* **smc-terminal:** integrate mark price functionality and enhance terminal display ([f0d6ea4](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/f0d6ea4293e6eb6b2adcca7f5abf755537825a35))
+* **smc-terminal:** integrate open interest analysis and enhance terminal display ([8b797ad](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/8b797adc489a3ab4b507e0d9486bf4733778ae79))
+* **smc-terminal:** integrate venue selection and enhance terminal functionality ([566d91b](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/566d91b86695e0326fcab2ff14c41f068d5e632a))
+* **smc-terminal:** introduce focus mode for enhanced label visibility ([efdb3c4](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/efdb3c44925637cb4cb59040e6b3f2fcca4bf9fb))
+* **smc-terminal:** introduce market context analysis and enhance terminal components ([0b77f92](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/0b77f92ceb61d2277297ba1169eae07f6cd369dc))
+* **smc-terminal:** introduce timeframe formatting and enhance terminal components ([b7eb279](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/b7eb279a0d1eebe12c3ae53e3b38ebe61daf8d49))
+* **smc-terminal:** judge triggers on loaded history until the journal has enough outcomes ([4498364](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/4498364f8cbbf36fe778ba111dc71954a9ce4a71))
+* **smc-terminal:** refactor mark price handling and integrate perpetual information ([ba24c7e](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/ba24c7e93639c85cae1d717a0a735796f777d33b))
+* **smc-terminal:** refine binOptions for dynamic price grouping ([3e00391](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/3e00391146c2891bb3ccd3a15179a24a58ba7f8a))
+* **smc-terminal:** refine focus mode functionality and enhance drawing logic ([00243bd](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/00243bd0b9b03f6362878184a20494521a2d00bd))
+* **smc-terminal:** size the ladder bin to the symbol and timeframe ([cafbedf](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/cafbedfafe9decbe60cda87fe2ac4bc7aedda815))
+* **smc-terminal:** slim control bar with settings popover, resizable and collapsible sidebar ([a28bec5](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/a28bec5746b1c76912840d8651d7a2c4ce9d2bf9))
+
+
+### Bug Fixes
+
+* **smc-terminal:** update signal statistics and drawing logic for improved accuracy ([20e8701](https://github.com/shubhamtaywade82/pine-ts-workbench/commit/20e870197f0bbc2b76b79d3884c6df772475d768))
+
 ## [0.6.0](https://github.com/shubhamtaywade82/pine-ts-workbench/compare/v0.5.0...v0.6.0) (2026-11-25)
 
 
