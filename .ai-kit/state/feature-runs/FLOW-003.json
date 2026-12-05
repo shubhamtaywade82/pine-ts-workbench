@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FLOW-003",
+  "createdAt": "2026-12-05T07:27:17.831Z",
+  "updatedAt": "2026-12-05T07:29:45.887Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:27:55.951Z",
+          "evidence": "exit=1 classification=assertion — t <anonymous> (/home/nemesis/projects/tradingview-pine/pine-ts-workbench/src/lib/flowread-callout.test.ts:112:30) (fail) computeCalloutLayout > should gracefully dock at bottom-left without leader when anchor is off-screen [0.07ms] 1 pass 5 fail 12 expect() calls Ran 6 tests across 1 file. [16.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-callout.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:28:37.883Z",
+          "evidence": "exit=0 classification=none — computeCalloutLayout > should pick top or bottom when right margin is tight without touching candleGuard [0.13ms] (pass) computeCalloutLayout > should gracefully dock at bottom-left without leader when anchor is off-screen [0.05ms] 6 pass 0 fail 20 expect() calls Ran 6 tests across 1 file. [21.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-callout.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:28:38.426Z",
+          "evidence": "exit=0 classification=none — computeCalloutLayout > should pick top or bottom when right margin is tight without touching candleGuard [0.04ms] (pass) computeCalloutLayout > should gracefully dock at bottom-left without leader when anchor is off-screen [0.03ms] 6 pass 0 fail 20 expect() calls Ran 6 tests across 1 file. [13.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-callout.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:29:11.431Z",
+          "evidence": "exit=1 classification=assertion — pected - 5 + Received + 1 at <anonymous> (/home/nemesis/projects/tradingview-pine/pine-ts-workbench/src/components/chart/flowread-hud.test.ts:61:19) (fail) FlowReadHud > should project forming candle bounds into CandleGuard [5.08ms] 1 pass 1 fail 9 expect() calls Ran 2 tests across 1 file. [67.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/components/chart/flowread-hud.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:29:45.331Z",
+          "evidence": "exit=0 classification=none — nts/chart/flowread-hud.test.ts: (pass) FlowReadHud > should render SVG leader line, anchor circle, and positioned compact/expanded tooltip [17.51ms] (pass) FlowReadHud > should project forming candle bounds into CandleGuard [0.26ms] 2 pass 0 fail 9 expect() calls Ran 2 tests across 1 file. [51.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/components/chart/flowread-hud.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:29:45.886Z",
+          "evidence": "exit=0 classification=none — nts/chart/flowread-hud.test.ts: (pass) FlowReadHud > should render SVG leader line, anchor circle, and positioned compact/expanded tooltip [13.46ms] (pass) FlowReadHud > should project forming candle bounds into CandleGuard [0.12ms] 2 pass 0 fail 9 expect() calls Ran 2 tests across 1 file. [45.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/components/chart/flowread-hud.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

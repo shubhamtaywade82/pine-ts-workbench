@@ -6,6 +6,7 @@ import { planMetrics, planWarnings, type TradePlan } from "./terminal-trade-plan
 import { alignmentOf } from "./terminal-context-badge";
 import { fmtTf, tickDecimals } from "./terminal-formatters";
 import { describePerp } from "./terminal-derivs";
+import { flowReadAiFacts } from "./terminal-flowread";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 
 const RECENT_SIGNAL_BARS = 12;
@@ -126,5 +127,5 @@ export function buildAiSnapshot({ symbol, state, price, context, mtf, trigger }:
     planWarnings: state.plan ? planWarnings({ plan: state.plan, metrics: planMetrics(state.plan, ACCOUNT_FOR_PLAN, RISK_FOR_PLAN), levels, context, mtf, riskPercent: RISK_FOR_PLAN * 100, funding: state.perp?.funding }) : [],
     plan: planOf(state.plan, decimals),
   };
-  return { facts: [...(trigger ? [trigger] : []), ...factsOf(snapshot)], ...snapshot };
+  return { facts: [...(trigger ? [trigger] : []), ...factsOf(snapshot), ...flowReadAiFacts(state.flowRead)], ...snapshot };
 }

@@ -11,6 +11,8 @@ import type { PositioningRead } from "./terminal-positioning";
 import { TerminalSignalPanel } from "./terminal-signal-panel";
 import { TerminalPlanPanel } from "./terminal-plan-panel";
 import { TerminalAiPanel } from "./terminal-ai-panel";
+import { TerminalFlowReadPanel } from "./terminal-flowread-panel";
+import type { FlowReadSnapshot } from "@/lib/flowread-engine";
 import type { AutoInsights } from "./use-auto-insights";
 import type { TradePlan } from "./terminal-trade-plan";
 import { fmtAge, fmtP as fmtPrice, fmtS, fmtT, fmtTs, tickDecimals } from "./terminal-formatters";
@@ -30,6 +32,7 @@ interface TerminalSidebarProps {
   journalSymbol: string;
   tev1?: Tev1Read;
   positioning?: PositioningRead;
+  flowRead?: FlowReadSnapshot;
   isLiveFeed: boolean;
   isOpen: boolean;
   onClose: () => void;
@@ -174,7 +177,7 @@ function TerminalSidebarLevels({
   );
 }
 
-const TAB_LABELS = { book: "BOOK", split: "SPLIT", levels: "WALLS", signals: "SIGNALS", plan: "PLAN", ai: "AI" } as const;
+const TAB_LABELS = { book: "BOOK", split: "SPLIT", levels: "WALLS", flow: "FLOW", signals: "SIGNALS", plan: "PLAN", ai: "AI" } as const;
 const TAPE_ROWS = 24;
 const TAPE_ICONS: Record<MarketEvent["type"], { icon: string; verb: string; cls: string }> = {
   wall: { icon: "▮", verb: "New wall", cls: styles.tapeWall },
@@ -206,9 +209,9 @@ function LiquidityTape({ state, floor }: { state: SimulationState; floor: number
 }
 
 export function TerminalSidebar({
-  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, venue, journalSymbol, tev1, positioning, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
+  state, curPrice, binSize, isHalted, context, mtf, insights, activeInterval, symbol, venue, journalSymbol, tev1, positioning, flowRead, isLiveFeed, isOpen, onClose, onResizeStart, onFocusPrice, onHighlightPrice, onPlanChange,
 }: TerminalSidebarProps): React.JSX.Element {
-  const [tab, setTab] = useState<"book" | "split" | "levels" | "signals" | "plan" | "ai">("book");
+  const [tab, setTab] = useState<"book" | "split" | "levels" | "flow" | "signals" | "plan" | "ai">("book");
   const [filter, setFilter] = useState<LevelFilter>("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortOption>("dist");
@@ -222,7 +225,7 @@ export function TerminalSidebar({
       <div className={styles.sbResize} onPointerDown={onResizeStart} title="Drag to resize" />
       <TerminalSidebarHead state={state} curPrice={curPrice} mid={mid} isHalted={isHalted} isOpen={isOpen} context={context} mtf={mtf} activeInterval={activeInterval} tev1={tev1} positioning={positioning} onClose={onClose} />
       <div className={styles.tabBar}>
-        {(["book", "split", "levels", "signals", "plan", "ai"] as const).map((t) => (
+        {(["book", "split", "levels", "flow", "signals", "plan", "ai"] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -234,6 +237,14 @@ export function TerminalSidebar({
         ))}
       </div>
       {tab === "ai" && <TerminalAiPanel state={state} symbol={journalSymbol} curPrice={curPrice} context={context} mtf={mtf} insights={insights} />}
+      {tab === "flow" && (
+        <TerminalFlowReadPanel
+          snapshot={flowRead}
+          decimals={tickDecimals(state.tick)}
+          onFocusPrice={onFocusPrice}
+          onApplyPlan={(p) => { onPlanChange(p); setTab("plan"); }}
+        />
+      )}
       {tab === "plan" && <TerminalPlanPanel state={state} symbol={symbol} isLive={isLiveFeed} curPrice={curPrice} context={context} mtf={mtf} onFocusPrice={onFocusPrice} onPlanChange={onPlanChange} />}
       {tab === "signals" && <TerminalSignalPanel state={state} symbol={symbol} venue={venue} isLive={isLiveFeed} />}
       {(tab === "split" || tab === "levels") && (

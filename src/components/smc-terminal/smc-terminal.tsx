@@ -30,6 +30,8 @@ import { usePerpInfo } from "./use-perp-info";
 import { useHtfLevels } from "./use-htf-levels";
 import { useTev1 } from "./use-tev1";
 import { usePerpStats } from "./use-perp-stats";
+import { useCryptoOptions } from "./use-crypto-options";
+import { evaluateTerminalFlowRead } from "./terminal-flowread";
 import { oiByBar } from "./terminal-positioning";
 import { basisBps } from "./terminal-derivs";
 import type { WatchFeed } from "./use-timeframe-watcher";
@@ -46,7 +48,7 @@ const DEFAULT_TF = 5;
 
 const DEF_PARAMS: TerminalParams = {
   zoom: 96, candle: "hollow", theme: "ion", rays: true, ladder: true, fvg: true, filled: false,
-  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, focus: true, oi: true, ma: true, indicators: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, binOverride: 0, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, speed: 1, follow: true, sideW: 380, sideCollapsed: false,
+  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, focus: true, oi: true, ma: true, indicators: true, vp: true, gex: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, binOverride: 0, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, speed: 1, follow: true, sideW: 380, sideCollapsed: false,
 };
 
 export function SmcTerminal(): React.JSX.Element {
@@ -72,6 +74,7 @@ export function SmcTerminal(): React.JSX.Element {
   const [focusPrice, setFocusPrice] = useState<{ price: number; until: number } | null>(null);
   const [ui, setUi] = useState<UiState>(() => makeUiState(buildSession(0, 5)));
   const perpStats = usePerpStats(symbol, ui.tf, venue === "perp" && isLiveFeed);
+  const cryptoOptions = useCryptoOptions(symbol, isLiveFeed);
   const dec = tickDecimals(ui.sim.tick);
   const closedBars = Math.floor(ui.playhead);
   // Bucketed so a flickering book does not recompute the read on every update.
@@ -87,6 +90,12 @@ export function SmcTerminal(): React.JSX.Element {
   });
   const mtfRows = watcher.rows;
   const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
+  const flowRead = useMemo(
+    () => evaluateTerminalFlowRead(ui.sim, closedBars, ui.curPrice, bookTilt),
+    [ui.sim, closedBars, ui.curPrice, bookTilt, cryptoOptions, perpStats?.read, markPrice],
+  );
+  useEffect(() => { simRef.current.options = cryptoOptions; }, [cryptoOptions, ui.sim]);
+  useEffect(() => { simRef.current.flowRead = flowRead; }, [flowRead, ui.sim]);
   const insights = useAutoInsights({ symbol: journalSymbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
   ingestRef.current = insights.ingest;
   const tev1Read = useTev1({ symbol, state: ui.sim, closedBars, context: marketContext, isLive: isLiveFeed });
@@ -470,11 +479,11 @@ export function SmcTerminal(): React.JSX.Element {
 
         <TerminalSidebar
           onResizeStart={onResizeStart}
-          state={ui.sim} curPrice={ui.curPrice} binSize={ladderBinOf(params.binOverride, ui.sim, closedBars)} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} tev1={tev1Read} positioning={perpStats?.read} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
+          state={ui.sim} curPrice={ui.curPrice} binSize={ladderBinOf(params.binOverride, ui.sim, closedBars)} isHalted={isHalted} context={marketContext} mtf={mtfRows} insights={insightsView} activeInterval={TF_TO_INTERVAL[ui.tf]} symbol={symbol} venue={venue} journalSymbol={journalSymbol} tev1={tev1Read} positioning={perpStats?.read} flowRead={flowRead} isLiveFeed={isLiveFeed} isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
           onFocusPrice={(price) => { setFocusPrice({ price, until: performance.now() + 3000 }); viewportRef.current.tCenter = simRef.current.playhead - viewportRef.current.tVisible * 0.34; }}
           onHighlightPrice={setHighlightPrice}
-          onPlanChange={(plan) => { simRef.current.plan = plan; }}
+          onPlanChange={(plan) => { simRef.current.plan = plan; setUi(makeUiState(simRef.current)); }}
         />
       </main>
 

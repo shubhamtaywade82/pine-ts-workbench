@@ -46,6 +46,8 @@ export const LEGEND_ITEMS: ReadonlyArray<{ mark: string; name: string; meaning: 
   { mark: "▮", name: "wall", meaning: "unusually big resting order", color: "var(--violet)" },
   { mark: "◎", name: "held", meaning: "wall was tested and survived", color: "var(--lime)" },
   { mark: "✕", name: "pulled", meaning: "wall vanished (cancelled or filled)", color: "var(--amber)" },
+  { mark: "▤", name: "VP / LVN", meaning: "session volume profile: POC, VAH/VAL & fast-travel LVNs", color: "var(--cyan)" },
+  { mark: "γ", name: "GEX / FLIP", meaning: "options dealer call/put walls, gamma flip & negative pivot", color: "var(--magenta)" },
 ];
 
 /** One palette for both the CSS chrome (as custom properties) and the canvas painters. Hex only: painters mix alpha in. */
@@ -190,6 +192,10 @@ export interface TerminalParams {
   ma: boolean;
   /** Indicator events: EMA/VWAP crosses, RSI divergence, Bollinger squeeze and its break. */
   indicators: boolean;
+  /** Session/Rolling Volume Profile (POC, VAH/VAL, LVNs). */
+  vp: boolean;
+  /** Crypto Options GEX levels (Call/Put walls, Gamma Flip). */
+  gex: boolean;
   pulled: boolean;
   /** Ladder price grouping the user picked; 0 means automatic, sized to the symbol and timeframe. */
   binOverride: number;

@@ -1,0 +1,127 @@
+{
+  "featureId": "FLOW-001",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Volume Profile (Session/Rolling POC, VAH, VAL, HVN, LVN) and shared Order Flow analyzer (CVD, absorption, exhaustion, divergences)",
+      "acceptanceCriteria": [
+        "Computes Session (00:00 UTC) and Rolling Volume Profile with POC, 70% VAH/VAL, HVN peaks, and LVN valleys",
+        "Computes CVD, bar delta, absorption, exhaustion, and CVD divergence identically for takerBuyVolume and buyR bars",
+        "Handles zero-volume and flat-price edge cases without NaN"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/lib/flowread-profile.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": ["src/lib/flowread-profile.ts", "src/lib/flowread-profile.test.ts"],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Crypto Options Positioning engine (Black-Scholes Delta/Gamma/Charm/Vanna, GEX/DEX, Gamma Flip) and /api/crypto/options proxy route",
+      "acceptanceCriteria": [
+        "Computes analytical Delta, Gamma, Charm, and Vanna per strike",
+        "Supports flow-weighted and oi-convention GEX/DEX modes with explicit methodology labeling",
+        "Server route /api/crypto/options fetches Binance Options + Deribit DVOL with 30s cache and graceful unsupported-symbol fallback"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/lib/crypto-options.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": [
+        "src/lib/crypto-options.ts",
+        "src/lib/crypto-options.test.ts",
+        "src/app/api/crypto/options/route.ts"
+      ],
+      "estimatedScope": "m",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-003",
+      "description": "FlowRead Strategy Engine combining Context, Location, CVD x Gamma Confirmation Matrix, 6-Factor Crash Risk Filter, and Risk-First Plan",
+      "acceptanceCriteria": [
+        "Enforces Positive Gamma + Absorption and Negative Gamma + Exhaustion/Breakout matrix rules",
+        "Falls back cleanly to FUTURES_ONLY mode when optionsAvailable is false",
+        "Computes 6-Factor Crash Risk score (0..6), risk-first trade plan, and position monitor status"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/lib/flowread-engine.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001", "TASK-002"],
+      "likelyFiles": ["src/lib/flowread-engine.ts", "src/lib/flowread-engine.test.ts"],
+      "estimatedScope": "m",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-004",
+      "description": "Charts Workbench integration: FlowRead chart drawings, useFlowRead hook, OrderFlowSettings toggles, and FlowReadHud on ChartCell",
+      "acceptanceCriteria": [
+        "Maps POC, VAH/VAL, LVN bands, GEX/Gamma Flip walls, and Absorption/Exhaustion marks to ChartDrawing[]",
+        "useFlowRead hook computes Volume Profile, Order Flow, Perp stats, and Crypto Options positioning for Binance charts",
+        "ChartCell renders FlowReadHud and OrderFlowSettings persists FlowRead toggles"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/lib/flowread-chart-levels.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "src/lib/trading-settings.ts",
+        "src/lib/flowread-chart-levels.ts",
+        "src/lib/flowread-chart-levels.test.ts",
+        "src/hooks/use-flowread.ts",
+        "src/components/chart/order-flow-settings.tsx",
+        "src/components/chart/flowread-hud.tsx",
+        "src/components/chart/chart-cell.tsx"
+      ],
+      "estimatedScope": "l",
+      "risk": "medium"
+    },
+    {
+      "id": "TASK-005",
+      "description": "SMC Terminal integration: VP and GEX canvas painters, FLOWREAD sidebar tab, AI snapshot enrichment, and signal backtesting",
+      "acceptanceCriteria": [
+        "Paints Volume Profile histogram, POC/VAH/VAL, LVNs, and Options GEX/Gamma Flip walls with VP and GEX deck toggles",
+        "TerminalSidebar FLOWREAD tab displays 3-Step matrix, Crash Risk checklist, and APPLY TO PLAN button",
+        "Enriches buildAiSnapshot and includes FlowRead signals in TerminalSignalPanel"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/components/smc-terminal/terminal-flowread.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-003"],
+      "likelyFiles": [
+        "src/components/smc-terminal/terminal-types.ts",
+        "src/components/smc-terminal/terminal-simulation.ts",
+        "src/components/smc-terminal/use-crypto-options.ts",
+        "src/components/smc-terminal/terminal-vp-painter.ts",
+        "src/components/smc-terminal/terminal-gex-painter.ts",
+        "src/components/smc-terminal/terminal-scene-painter.ts",
+        "src/components/smc-terminal/terminal-deck.tsx",
+        "src/components/smc-terminal/terminal-flowread-panel.tsx",
+        "src/components/smc-terminal/terminal-sidebar.tsx",
+        "src/components/smc-terminal/terminal-plan-panel.tsx",
+        "src/components/smc-terminal/terminal-ai-snapshot.ts",
+        "src/components/smc-terminal/terminal-signal-stats.ts",
+        "src/components/smc-terminal/smc-terminal.tsx",
+        "src/components/smc-terminal/terminal-flowread.test.ts"
+      ],
+      "estimatedScope": "l",
+      "risk": "medium"
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-003", "reason": "Strategy engine consumes Volume Profile and Order Flow outputs" },
+    { "from": "TASK-002", "to": "TASK-003", "reason": "Strategy engine consumes Crypto Options GEX/DEX/Charm/Vanna positioning" },
+    { "from": "TASK-003", "to": "TASK-004", "reason": "Charts Workbench renders FlowRead strategy outputs and drawings" },
+    { "from": "TASK-003", "to": "TASK-005", "reason": "SMC Terminal renders FlowRead painters, panel, AI facts, and signals" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002", "TASK-003", "TASK-004"],
+    ["TASK-001", "TASK-002", "TASK-003", "TASK-005"]
+  ]
+}

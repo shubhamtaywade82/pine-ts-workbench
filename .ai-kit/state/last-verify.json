@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "runId": "run-1796455807012",
+  "status": "passed",
+  "checks": [
+    {
+      "id": "test",
+      "status": "passed",
+      "command": [
+        "bun",
+        "test",
+        "src/lib/coindcx-bars.test.ts",
+        "src/lib/coindcx-client.test.ts",
+        "src/lib/coindcx-settings.test.ts",
+        "src/lib/coindcx-chart-levels.test.ts",
+        "src/lib/coindcx-ws.test.ts"
+      ],
+      "durationMs": 166,
+      "evidence": [
+        "s:\n(pass) coindcx-settings > loads default settings when nothing is stored [0.16ms]\n(pass) coindcx-settings > normalizes malformed settings gracefully [0.13ms]\n(pass) coindcx-settings > saves and loads settings round-trip [0.19ms]\n(pass) coindcx-settings > clears credentials on clearCoindcxSettings [0.10ms]\n\nsrc/lib/coindcx-chart-levels.test.ts:\n(pass) coindcx-chart-levels > matches position to CoinDCX symbol correctly [0.04ms]\n(pass) coindcx-chart-levels > matches position to Binance equivalent symbol correctly [0.08ms]\n(pass) coindcx-chart-levels > does not match unrelated symbols [0.02ms]\n(pass) coindcx-chart-levels > findMatchingCoindcxPositions filters positions matching symbol [0.10ms]\n(pass) coindcx-chart-levels > coindcxPositionDrawings produces entry line, liquidation line, and labels [1.96ms]\n(pass) coindcx-chart-levels > formats USD pair price and INR PnL for INR-margined futures [0.14ms]\n(pass) coindcx-chart-levels > lerp computes linear interpolation between values accurately [0.03ms]\n\nsrc/lib/coindcx-ws.test.ts:\n(pass) coindcx-ws > signCoindcxWsAuth produces valid 64-char HMAC-SHA256 signature [1.15ms]\n(pass) coindcx-ws > formatJoinPacket wraps join payload in Socket.IO v2 emit format [0.10ms]\n(pass) coindcx-ws > parseEngineIoPacket parses open, ping, pong, and connect frames [0.15ms]\n(pass) coindcx-ws > parseEngineIoPacket parses event packets correctly [0.07ms]\n(pass) coindcx-ws > connectCoindcxWs executes handshake, auth join, and dispatches events [21.57ms]\n(pass) coindcx-ws > connectCoindcxWs transitions to polling when handshake is rejected by browser origin policy [21.98ms]\n(pass) coindcx-ws > connectLivePriceStream establishes WebSocket ticker stream and routes price ticks [0.34ms]\n(pass) coindcx-ws > parseSseChunk parses status, position, order, and balance SSE frames [0.18ms]\n(pass) coindcx-ws > connectCoindcxServerStream bridges SSE updates from API route [20.70ms]\n\n 41 pass\n 0 fail\n 169 expect() calls\nRan 41 tests across 5 files. [140.00ms]"
+      ]
+    },
+    {
+      "id": "typecheck",
+      "status": "passed",
+      "command": [
+        "bun",
+        "run",
+        "typecheck"
+      ],
+      "durationMs": 9963,
+      "evidence": [
+        "$ tsc --noEmit"
+      ]
+    }
+  ]
+}

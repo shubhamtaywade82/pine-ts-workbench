@@ -55,6 +55,14 @@ export function TerminalPlanPanel({ state, symbol, isLive, curPrice, context, mt
   const [account, setAccount] = useState(String(DEFAULT_ACCOUNT));
   const [riskPct, setRiskPct] = useState(String(DEFAULT_RISK_PCT));
 
+  useEffect(() => {
+    if (!state.plan) return;
+    setSide(state.plan.side);
+    setEntry(state.plan.entry.toFixed(decimals));
+    setStop(state.plan.stop.toFixed(decimals));
+    setTarget(state.plan.target.toFixed(decimals));
+  }, [state.plan, decimals]);
+
   const plan: TradePlan = { side, entry: Number(entry), stop: Number(stop), target: Number(target) };
   const metrics = planMetrics(plan, Number(account), Number(riskPct) / 100);
   const warnings = planWarnings({ plan, metrics, levels, context, mtf, riskPercent: Number(riskPct), funding: state.perp?.funding });

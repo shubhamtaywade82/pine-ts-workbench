@@ -21,6 +21,7 @@ describe("normalizeChartSettings: defaults and migration", () => {
       wallTopN: 5,
       footprint: { enabled: false, mode: "delta", bucketTicks: 10 },
       outcomes: { enabled: false },
+      flowRead: { enabled: true, showVolumeProfile: true, showGexLevels: true, showFlowMarks: true },
     });
   });
 

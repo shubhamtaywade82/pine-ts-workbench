@@ -10,6 +10,8 @@ import { drawOiStrip } from "./terminal-oi-painter";
 import { drawLiquidations } from "./terminal-liquidation-painter";
 import { buildFocusFilter, type FocusFilter } from "./terminal-focus";
 import { drawHtfLevels } from "./terminal-htf-painter";
+import { drawVolumeProfile } from "./terminal-vp-painter";
+import { drawGexLevels } from "./terminal-gex-painter";
 
 interface SceneContext {
   c: CanvasRenderingContext2D;
@@ -230,7 +232,7 @@ export function sceneInputs(
   const pxPerBar = (layout.w / viewport.visible) * dpr;
   const pxPerPrice = (layout.h / (viewport.maxP - viewport.minP)) * dpr;
   return [
-    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi, state.liquidations, state.htfLevels,
+    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi, state.liquidations, state.htfLevels, state.options, state.flowRead,
     Math.round(viewport.center * pxPerBar), Math.round(viewport.visible * 100),
     Math.round(viewport.minP * pxPerPrice), Math.round(viewport.maxP * pxPerPrice),
     params, theme, layout.w, layout.h, dpr, highlightPrice,
@@ -276,6 +278,8 @@ export function drawScene(
     ? { ...params, density: 0, anatomy: false, fvg: false, ob: false, bos: false, liq: false, pd: false, candles: false, formations: false, indicators: false }
     : { ...params, density: 0, anatomy: false };
   if (p.grid && p.gridAlpha > 0) drawGrid(ctx, pstep, i0, i1, p.gridAlpha);
+  if (p.vp && state.flowRead) drawVolumeProfile(c, state.flowRead.sessionVp ?? state.flowRead.rollingVp, layout, viewport, theme, state.tick);
+  if (p.gex && state.options) drawGexLevels(c, state.options, layout, viewport, theme, state.tick);
   if (isExecutionView && state.htfLevels) drawHtfLevels(c, state.htfLevels, layout, viewport, theme);
   drawFvgZones(ctx, state, floor, p, theme, focus);
   drawSmcLayers(ctx, state, floor, p, theme, focus);

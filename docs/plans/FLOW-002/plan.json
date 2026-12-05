@@ -1,0 +1,50 @@
+{
+  "featureId": "FLOW-002",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Pure FlowRead anchor resolver and non-blocking callout + SVG leader-line layout geometry",
+      "acceptanceCriteria": [
+        "Resolves anchor time and price from FlowReadSnapshot marks and location levels",
+        "Places callout card in open space around the anchor (off the candles) and clamps within main pane bounds",
+        "Computes elbow leader-line coordinates connecting card edge to anchor point"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/lib/flowread-callout.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": ["src/lib/flowread-callout.ts", "src/lib/flowread-callout.test.ts"],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Project live anchor coordinates in ChartWorkbench and render dynamic FlowReadHud tooltip with SVG leader line",
+      "acceptanceCriteria": [
+        "ChartWorkbench tracks live anchor coordinates across pan, zoom, resize, and price updates",
+        "FlowReadHud renders dynamically around the anchor with an SVG leader line and compact/expanded toggle",
+        "ChartCell passes FlowRead props into ChartWorkbench instead of static top-right corner positioning"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/components/chart/flowread-hud.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": [
+        "src/components/chart/flowread-hud.tsx",
+        "src/components/chart/flowread-hud.test.ts",
+        "src/components/chart/chart-workbench.tsx",
+        "src/components/chart/chart-cell.tsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Dynamic FlowReadHud and ChartWorkbench use flowread-callout layout math" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002"]
+  ]
+}

@@ -48,6 +48,12 @@ export interface TradingSettings {
   readonly outcomes: {
     readonly enabled: boolean;
   };
+  readonly flowRead: {
+    readonly enabled: boolean;
+    readonly showVolumeProfile: boolean;
+    readonly showGexLevels: boolean;
+    readonly showFlowMarks: boolean;
+  };
 }
 
 export const DEFAULT_TRADING: TradingSettings = {
@@ -64,6 +70,7 @@ export const DEFAULT_TRADING: TradingSettings = {
   wallTopN: DEFAULT_TOP_WALLS,
   footprint: { enabled: false, mode: "delta", bucketTicks: 10 },
   outcomes: { enabled: false },
+  flowRead: { enabled: true, showVolumeProfile: true, showGexLevels: true, showFlowMarks: true },
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -123,6 +130,17 @@ const normalizeOutcomes = (stored: unknown): TradingSettings["outcomes"] => {
   return { enabled: booleanOr(raw["enabled"], DEFAULT_TRADING.outcomes.enabled) };
 };
 
+const normalizeFlowRead = (stored: unknown): TradingSettings["flowRead"] => {
+  const raw = isRecord(stored) ? stored : {};
+  const d = DEFAULT_TRADING.flowRead;
+  return {
+    enabled: booleanOr(raw["enabled"], d.enabled),
+    showVolumeProfile: booleanOr(raw["showVolumeProfile"], d.showVolumeProfile),
+    showGexLevels: booleanOr(raw["showGexLevels"], d.showGexLevels),
+    showFlowMarks: booleanOr(raw["showFlowMarks"], d.showFlowMarks),
+  };
+};
+
 export const normalizeTrading = (stored: unknown): TradingSettings => {
   const raw = isRecord(stored) ? stored : {};
   const defaults = DEFAULT_TRADING;
@@ -140,5 +158,6 @@ export const normalizeTrading = (stored: unknown): TradingSettings => {
     wallTopN: integerIn(raw["wallTopN"], 1, 20, defaults.wallTopN),
     footprint: normalizeFootprint(raw["footprint"]),
     outcomes: normalizeOutcomes(raw["outcomes"]),
+    flowRead: normalizeFlowRead(raw["flowRead"]),
   };
 };

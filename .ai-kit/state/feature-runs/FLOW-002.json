@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FLOW-002",
+  "createdAt": "2026-12-05T07:18:59.661Z",
+  "updatedAt": "2026-12-05T07:24:53.495Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:19:35.355Z",
+          "evidence": "exit=1 classification=assertion —  at <anonymous> (/home/nemesis/projects/tradingview-pine/pine-ts-workbench/src/lib/flowread-callout.test.ts:78:26) (fail) computeCalloutLayout > should gracefully dock at bottom-left without leader when anchor is off-screen [0.06ms] 0 pass 4 fail 5 expect() calls Ran 4 tests across 1 file. [36.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-callout.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:20:42.031Z",
+          "evidence": "exit=0 classification=none — uteCalloutLayout > should offset card away from candles and clamp inside pane when right margin is tight [0.03ms] (pass) computeCalloutLayout > should gracefully dock at bottom-left without leader when anchor is off-screen [0.01ms] 4 pass 0 fail 16 expect() calls Ran 4 tests across 1 file. [13.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-callout.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:20:42.543Z",
+          "evidence": "exit=0 classification=none — uteCalloutLayout > should offset card away from candles and clamp inside pane when right margin is tight [0.06ms] (pass) computeCalloutLayout > should gracefully dock at bottom-left without leader when anchor is off-screen [0.03ms] 4 pass 0 fail 16 expect() calls Ran 4 tests across 1 file. [17.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-callout.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:22:06.163Z",
+          "evidence": "exit=2 classification=compilation — src/components/chart/chart-cell.tsx(300,14): error TS2739: Type '{ snapshot: FlowReadSnapshot; isExpanded: boolean; onToggle: () => void; onTurnOff: () => void; }' is missing the following properties from type 'FlowReadHudProps': anchorLabel, layout $ tsc --noEmit",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "run",
+              "typecheck"
+            ],
+            "classification": "compilation",
+            "reason": "compilation or parse failure before tests could run"
+          }
+        },
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:24:01.641Z",
+          "evidence": "exit=1 classification=assertion — nonymous> (/home/nemesis/projects/tradingview-pine/pine-ts-workbench/src/components/chart/flowread-hud.test.ts:33:25) (fail) FlowReadHud > should render SVG leader line, anchor circle, and positioned compact/expanded tooltip [8.23ms] 0 pass 1 fail 1 expect() calls Ran 1 test across 1 file. [71.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/components/chart/flowread-hud.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:24:52.885Z",
+          "evidence": "exit=0 classification=none — bun test v1.4.4 (38afee6c8) src/components/chart/flowread-hud.test.ts: (pass) FlowReadHud > should render SVG leader line, anchor circle, and positioned compact/expanded tooltip [15.13ms] 1 pass 0 fail 8 expect() calls Ran 1 test across 1 file. [114.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/components/chart/flowread-hud.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:24:53.494Z",
+          "evidence": "exit=0 classification=none — bun test v1.4.4 (38afee6c8) src/components/chart/flowread-hud.test.ts: (pass) FlowReadHud > should render SVG leader line, anchor circle, and positioned compact/expanded tooltip [14.96ms] 1 pass 0 fail 8 expect() calls Ran 1 test across 1 file. [49.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/components/chart/flowread-hud.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}

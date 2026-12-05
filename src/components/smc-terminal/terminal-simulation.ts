@@ -1,5 +1,7 @@
 import type { TradePlan } from "./terminal-trade-plan";
 import type { Liquidation } from "@/lib/binance-perp-feed";
+import type { CryptoOptionsPositioning } from "@/lib/crypto-options";
+import type { FlowReadSnapshot } from "@/lib/flowread-engine";
 import type { PerpContext } from "./terminal-derivs";
 import type { HtfLevel } from "./terminal-htf-levels";
 import type { LevelFlow } from "@/lib/level-activity";
@@ -44,6 +46,10 @@ export interface SimulationState {
   liquidations?: Liquidation[];
   /** Perpetuals only: funding, basis and positioning, for the AI facts and plan checks. */
   perp?: PerpContext;
+  /** Crypto options positioning (GEX, DEX, Charm, Vanna, Gamma Flip) when available. */
+  options?: CryptoOptionsPositioning;
+  /** Unified FlowRead strategy snapshot for canvas/AI/sidebar. */
+  flowRead?: FlowReadSnapshot;
   /** Perpetuals only: latest mark price, drawn as a reference line. */
   mark?: number;
   /** The trade being planned in the PLAN tab; drawn on the chart while set. */

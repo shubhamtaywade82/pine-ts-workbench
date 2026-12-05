@@ -7,6 +7,7 @@ import { detectCandles } from "./terminal-candles";
 import { detectFormations } from "./terminal-formations";
 import { detectIndicatorEvents } from "./terminal-indicators";
 import { detectOiSignals } from "./terminal-oi-signals";
+import { flowReadSignals } from "./terminal-flowread";
 
 export const HORIZONS = [3, 6, 12, 24] as const;
 // Binance spot taker fee is 0.1% per side; ignoring it flatters every short-horizon signal.
@@ -84,6 +85,7 @@ export function collectSignals(bars: Bar[], count: number, includeBias: boolean 
   }
   for (const e of detectIndicatorEvents(bars, count)) if (e.dir !== 0) samples.push({ name: e.kind, dir: e.dir, idx: e.idx });
   for (const s of detectOiSignals(bars, count)) samples.push({ name: s.name, dir: s.dir, idx: s.idx });
+  for (const s of flowReadSignals(bars, count)) samples.push(s);
   if (includeBias) samples.push(...biasSignals(bars, count));
   return samples.filter((s) => s.idx < count);
 }

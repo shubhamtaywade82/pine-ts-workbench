@@ -24,7 +24,7 @@ interface TerminalDeckProps {
   onExportPng: () => void;
 }
 
-const LAYER_KEYS = ["rays", "ladder", "fvg", "bos", "ob", "liq", "pd", "flow", "candles", "anatomy", "formations", "oi", "ma", "indicators", "filled", "vol", "grid", "pulled"] as const;
+const LAYER_KEYS = ["rays", "ladder", "vp", "gex", "fvg", "bos", "ob", "liq", "pd", "flow", "candles", "anatomy", "formations", "oi", "ma", "indicators", "filled", "vol", "grid", "pulled"] as const;
 type SliderKey = "zoom" | "rayScale" | "ladderW" | "gridAlpha" | "glow";
 
 const SLIDERS: ReadonlyArray<{ key: SliderKey; label: string; min: number; max: number; step: number }> = [

@@ -22,6 +22,9 @@ import { WallMonitorPanel } from "@/components/chart/wall-monitor-panel";
 import { useChartDrawings } from "@/hooks/use-chart-drawings";
 import { DrawingToolbar } from "@/components/chart/drawing-toolbar";
 import { DEFAULT_CHART_SETTINGS, rightOffsetPx, toCandleOptions, toChartOptions, type ChartSettings } from "@/lib/chart-settings";
+import type { FlowReadSnapshot } from "@/lib/flowread-engine";
+import { useFlowReadAnchor } from "@/hooks/use-flowread-anchor";
+import { FlowReadHud } from "@/components/chart/flowread-hud";
 
 export interface ChartOverlay {
   readonly instanceId: string;
@@ -81,13 +84,19 @@ export interface ChartWorkbenchProps {
   /** IANA zone for the time axis and crosshair label (e.g. "Asia/Kolkata"); defaults to the browser's zone. */
   readonly timeZone?: string;
   readonly cellId?: string;
+  readonly flowRead?: {
+    readonly snapshot: FlowReadSnapshot;
+    readonly isExpanded: boolean;
+    readonly onToggle: () => void;
+    readonly onTurnOff: () => void;
+  };
 }
 
 export function ChartWorkbench({
   bars, subscribeBars, mainOverlays, subPanes, tradeMarkers, drawings,
   settings = DEFAULT_CHART_SETTINGS, onSettingsChange, onOpenSettings,
   title, interval, onNeedOlderBars, onIndicatorAction, depthSymbol, subscribeTrades, timeZone,
-  cellId,
+  cellId, flowRead,
 }: ChartWorkbenchProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -260,12 +269,32 @@ export function ChartWorkbench({
     { mainOverlays, subPanes, overlaySeriesRef, subPaneSeriesRef, placement: settings.scales.placement },
     setPaneHeights,
   );
+  const flowAnchor = useFlowReadAnchor({
+    chartRef,
+    seriesRef: candlestickRef,
+    containerRef,
+    bars,
+    snapshot: flowRead?.snapshot,
+    isExpanded: flowRead?.isExpanded ?? false,
+    leftScaleWidth,
+    mainPaneHeight: paneHeights[0],
+  });
 
   return (
     <div className={`relative h-full w-full ${activeTool !== "cursor" ? "cursor-crosshair" : ""}`}>
       <div ref={containerRef} className="h-full w-full" />
       <WallMonitorPanel cellId={cellId} symbol={depthSymbol} trading={settings.trading} />
       {settings.trading.outcomes.enabled && <OutcomePanel symbol={depthSymbol} />}
+      {flowRead && flowAnchor && (
+        <FlowReadHud
+          snapshot={flowRead.snapshot}
+          anchorLabel={flowAnchor.anchorLabel}
+          layout={flowAnchor.layout}
+          isExpanded={flowRead.isExpanded}
+          onToggle={flowRead.onToggle}
+          onTurnOff={flowRead.onTurnOff}
+        />
+      )}
       <DrawingToolbar
         activeTool={activeTool}
         onSelectTool={setActiveTool}

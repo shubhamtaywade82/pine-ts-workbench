@@ -29,6 +29,7 @@ import { DepthDiagnostics } from "@/components/chart/depth-diagnostics";
 import { CoindcxPositionBadge } from "@/components/chart/coindcx-position-badge";
 import { useCoindcxChartOverlay } from "@/lib/coindcx-chart-levels";
 import { computeOverlays, runMounted, scriptDrawings, type IndicatorRunResult } from "@/lib/cell-indicators";
+import { useFlowRead } from "@/hooks/use-flowread";
 
 export interface CellSettings {
   readonly symbol: SymbolOption;
@@ -74,6 +75,8 @@ export function ChartCell({
 
   const options = useOptionsDashboard(symbol, visibleBars, INTERVAL_MS[interval]);
   const [isHudExpanded, setIsHudExpanded] = usePersistedState("option-hud-expanded", true);
+  const flowRead = useFlowRead(symbol, visibleBars, interval, INTERVAL_MS[interval], chartSettings.trading.flowRead);
+  const [isFlowHudExpanded, setIsFlowHudExpanded] = usePersistedState("flowread-hud-expanded", false);
   const openContract = (contract: SymbolOption) => {
     rememberRemoteSymbol(contract);
     onChange(cellId, { symbol: contract });
@@ -146,8 +149,8 @@ export function ChartCell({
   const { mainOverlays, subPanes } = useMemo(() => computeOverlays(visibleBars, mounted, runResults, interval), [visibleBars, mounted, runResults, interval]);
   const coindcxOverlay = useCoindcxChartOverlay(symbol, visibleBars, interval);
   const drawings = useMemo(() => [
-    ...(editorDrawings ?? []), ...scriptDrawings(visibleBars, mounted, runResults, interval), ...options.drawings, ...coindcxOverlay.drawings,
-  ], [editorDrawings, visibleBars, mounted, runResults, interval, options.drawings, coindcxOverlay.drawings]);
+    ...(editorDrawings ?? []), ...scriptDrawings(visibleBars, mounted, runResults, interval), ...options.drawings, ...coindcxOverlay.drawings, ...flowRead.drawings,
+  ], [editorDrawings, visibleBars, mounted, runResults, interval, options.drawings, coindcxOverlay.drawings, flowRead.drawings]);
 
   const dispatchedAlertKeysRef = useRef(new Set<string>());
   useEffect(() => {
@@ -221,6 +224,23 @@ export function ChartCell({
             >
               <History className="mr-1 h-3 w-3" /> Replay
             </Button>
+            {flowRead.isCrypto && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className={`h-5 px-1.5 text-[10px] hover:text-foreground ${chartSettings.trading.flowRead.enabled ? "text-[#19e3b1]" : "text-muted-foreground"}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChartSettingsChange({
+                    ...chartSettings,
+                    trading: { ...chartSettings.trading, flowRead: { ...chartSettings.trading.flowRead, enabled: !chartSettings.trading.flowRead.enabled } },
+                  });
+                }}
+                title="Toggle FlowRead Volume Profile, Order Flow & Options GEX overlay"
+              >
+                FlowRead{chartSettings.trading.flowRead.enabled ? " •" : ""}
+              </Button>
+            )}
             {options.expiries.length > 0 && (
               <Button
                 variant="ghost"
@@ -271,6 +291,15 @@ export function ChartCell({
             settings={chartSettings}
             onSettingsChange={onChartSettingsChange}
             onOpenSettings={onOpenChartSettings}
+            flowRead={flowRead.snapshot ? {
+              snapshot: flowRead.snapshot,
+              isExpanded: isFlowHudExpanded,
+              onToggle: () => setIsFlowHudExpanded(!isFlowHudExpanded),
+              onTurnOff: () => onChartSettingsChange({
+                ...chartSettings,
+                trading: { ...chartSettings.trading, flowRead: { ...chartSettings.trading.flowRead, enabled: false } },
+              }),
+            } : undefined}
           />
           {options.showLines && options.filter && options.state.summary && (
             <OptionHud filter={options.filter} summary={options.state.summary} vix={options.vix} isExpanded={isHudExpanded} onToggle={() => setIsHudExpanded(!isHudExpanded)} onOpenPanel={() => options.setIsOpen(true)} onTurnOff={() => options.setShowLines(false)} />

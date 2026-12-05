@@ -1,0 +1,44 @@
+{
+  "featureId": "FLOW-003",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "description": "Auto-positioning multi-direction FlowRead callout placement with dynamic standoff distance and candle clearance",
+      "acceptanceCriteria": [
+        "Automatically selects among right, top-right, bottom-right, top, bottom, and left fallbacks based on available space",
+        "Maintains responsive standoff distance away from the forming candle without corner pinning",
+        "Avoids overlapping optional candleGuard bounding box"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/lib/flowread-callout.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": [],
+      "likelyFiles": ["src/lib/flowread-callout.ts", "src/lib/flowread-callout.test.ts"],
+      "estimatedScope": "s",
+      "risk": "low"
+    },
+    {
+      "id": "TASK-002",
+      "description": "Pass forming candle pixel guard bounds from useFlowReadAnchor into computeCalloutLayout",
+      "acceptanceCriteria": [
+        "Projects forming candle x, highY, and lowY into candleGuard",
+        "Updates smoothly on pan, zoom, resize, and bar updates"
+      ],
+      "verification": {
+        "command": ["bun", "test", "src/components/chart/flowread-hud.test.ts"],
+        "expectedStatus": "passed"
+      },
+      "dependencies": ["TASK-001"],
+      "likelyFiles": ["src/hooks/use-flowread-anchor.ts", "src/components/chart/flowread-hud.test.ts"],
+      "estimatedScope": "s",
+      "risk": "low"
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Anchor hook passes candleGuard to computeCalloutLayout" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002"]
+  ]
+}

@@ -85,6 +85,19 @@ const FootprintSettings = ({ trading, interval, patch }: {
   );
 };
 
+const FlowReadSettingsGroup = ({ trading, patch }: { trading: ChartSettings["trading"]; patch: SettingsPatch }) => {
+  const fr = trading.flowRead;
+  const patchFr = (values: Partial<typeof fr>) => patch("trading", { flowRead: { ...fr, ...values } });
+  return (
+    <Group title="FlowRead Engine">
+      <Check label="Enable FlowRead Engine & HUD" checked={fr.enabled} onChange={(enabled) => patchFr({ enabled })} />
+      <Check label="Volume Profile (POC, VAH/VAL, LVNs)" checked={fr.showVolumeProfile} onChange={(showVolumeProfile) => patchFr({ showVolumeProfile })} />
+      <Check label="Options GEX / Gamma Flip walls" checked={fr.showGexLevels} onChange={(showGexLevels) => patchFr({ showGexLevels })} />
+      <Check label="Absorption & Exhaustion markers" checked={fr.showFlowMarks} onChange={(showFlowMarks) => patchFr({ showFlowMarks })} />
+    </Group>
+  );
+};
+
 export function OrderFlowSettings({ trading, quoteAsset, interval, patch }: {
   trading: ChartSettings["trading"]; quoteAsset: string; interval: ChartInterval; patch: SettingsPatch;
 }) {
@@ -92,6 +105,7 @@ export function OrderFlowSettings({ trading, quoteAsset, interval, patch }: {
     <>
       <WallSettings trading={trading} quoteAsset={quoteAsset} patch={patch} />
       <FootprintSettings trading={trading} interval={interval} patch={patch} />
+      <FlowReadSettingsGroup trading={trading} patch={patch} />
     </>
   );
 }

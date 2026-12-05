@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 2,
+  "featureId": "FLOW-001",
+  "createdAt": "2026-12-05T06:57:55.965Z",
+  "updatedAt": "2026-12-05T07:14:11.765Z",
+  "tasks": {
+    "TASK-001": {
+      "taskId": "TASK-001",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T06:58:31.308Z",
+          "evidence": "exit=1 classification=assertion — th: 0 at <anonymous> (/home/nemesis/projects/tradingview-pine/pine-ts-workbench/src/lib/flowread-profile.test.ts:92:22) (fail) analyzeOrderFlowSeries > should compute CVD and detect bullish absorption and bearish exhaustion [1.08ms] 0 pass 5 fail 7 expect() calls Ran 5 tests across 1 file. [29.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-profile.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "failed",
+          "timestamp": "2026-12-05T06:59:08.933Z",
+          "evidence": "exit=1 classification=assertion — alse at <anonymous> (/home/nemesis/projects/tradingview-pine/pine-ts-workbench/src/lib/flowread-profile.test.ts:94:94) (fail) analyzeOrderFlowSeries > should compute CVD and detect bullish absorption and bearish exhaustion [1.50ms] 4 pass 1 fail 20 expect() calls Ran 5 tests across 1 file. [14.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-profile.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T06:59:45.670Z",
+          "evidence": "exit=0 classification=none — ionVolumeProfile [0.13ms] (pass) computeVolumeProfile > should handle zero volume and flat prices without NaN [0.05ms] (pass) analyzeOrderFlowSeries > should compute CVD and detect bullish absorption and bearish exhaustion [0.90ms] 5 pass 0 fail 20 expect() calls Ran 5 tests across 1 file. [13.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-profile.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:00:10.976Z",
+          "evidence": "exit=0 classification=none — ionVolumeProfile [0.09ms] (pass) computeVolumeProfile > should handle zero volume and flat prices without NaN [0.03ms] (pass) analyzeOrderFlowSeries > should compute CVD and detect bullish absorption and bearish exhaustion [0.63ms] 5 pass 0 fail 20 expect() calls Ran 5 tests across 1 file. [10.00ms]",
+          "verification": {
+            "taskId": "TASK-001",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-profile.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-002": {
+      "taskId": "TASK-002",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:00:59.142Z",
+          "evidence": "exit=1 classification=assertion — ptoOptionsPositioning > should switch to flow-weighted methodology when signed taker flow flips dealer GEX negative [0.26ms] (pass) computeCryptoOptionsPositioning > should return UNAVAILABLE cleanly when no contracts exist [0.05ms] 1 pass 3 fail 5 expect() calls Ran 4 tests across 1 file. [69.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/crypto-options.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:03:00.891Z",
+          "evidence": "exit=0 classification=none — toOptionsPositioning > should switch to flow-weighted methodology when signed taker flow flips dealer GEX negative [0.08ms] (pass) computeCryptoOptionsPositioning > should return UNAVAILABLE cleanly when no contracts exist [0.05ms] 4 pass 0 fail 21 expect() calls Ran 4 tests across 1 file. [20.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/crypto-options.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:03:01.404Z",
+          "evidence": "exit=0 classification=none — toOptionsPositioning > should switch to flow-weighted methodology when signed taker flow flips dealer GEX negative [0.12ms] (pass) computeCryptoOptionsPositioning > should return UNAVAILABLE cleanly when no contracts exist [0.06ms] 4 pass 0 fail 21 expect() calls Ran 4 tests across 1 file. [11.00ms]",
+          "verification": {
+            "taskId": "TASK-002",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/crypto-options.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-003": {
+      "taskId": "TASK-003",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:03:55.053Z",
+          "evidence": "exit=1 classification=assertion — AIT\" at <anonymous> (/home/nemesis/projects/tradingview-pine/pine-ts-workbench/src/lib/flowread-engine.test.ts:164:38) (fail) evaluateFlowRead > should fall back cleanly to FUTURES_ONLY mode when options data is unavailable [0.12ms] 0 pass 4 fail 6 expect() calls Ran 4 tests across 1 file. [12.00ms]",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-engine.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:04:56.525Z",
+          "evidence": "exit=0 classification=none — pass) evaluateFlowRead > should score 6-Factor Crash Risk >= 5 and trigger SHORT on Negative Gamma breakdown [0.72ms] (pass) evaluateFlowRead > should fall back cleanly to FUTURES_ONLY mode when options data is unavailable [0.51ms] 4 pass 0 fail 19 expect() calls Ran 4 tests across 1 file. [49.00ms]",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-engine.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:04:57.215Z",
+          "evidence": "exit=0 classification=none — pass) evaluateFlowRead > should score 6-Factor Crash Risk >= 5 and trigger SHORT on Negative Gamma breakdown [0.26ms] (pass) evaluateFlowRead > should fall back cleanly to FUTURES_ONLY mode when options data is unavailable [0.51ms] 4 pass 0 fail 19 expect() calls Ran 4 tests across 1 file. [24.00ms]",
+          "verification": {
+            "taskId": "TASK-003",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-engine.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-004": {
+      "taskId": "TASK-004",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:05:40.620Z",
+          "evidence": "exit=1 classification=assertion — src/lib/flowread-chart-levels.test.ts:43:52) (fail) flowReadChartDrawings > should emit VP POC/VAH/VAL, LVN, Flow Marks, and Options GEX levels [3.41ms] (pass) flowReadChartDrawings > should respect disabled toggles cleanly [0.28ms] 1 pass 1 fail 2 expect() calls Ran 2 tests across 1 file. [18.00ms]",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-chart-levels.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:07:23.966Z",
+          "evidence": "exit=0 classification=none — e6c8) src/lib/flowread-chart-levels.test.ts: (pass) flowReadChartDrawings > should emit VP POC/VAH/VAL, LVN, Flow Marks, and Options GEX levels [2.92ms] (pass) flowReadChartDrawings > should respect disabled toggles cleanly [0.17ms] 2 pass 0 fail 8 expect() calls Ran 2 tests across 1 file. [16.00ms]",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-chart-levels.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:08:53.495Z",
+          "evidence": "exit=0 classification=none — e6c8) src/lib/flowread-chart-levels.test.ts: (pass) flowReadChartDrawings > should emit VP POC/VAH/VAL, LVN, Flow Marks, and Options GEX levels [2.94ms] (pass) flowReadChartDrawings > should respect disabled toggles cleanly [0.18ms] 2 pass 0 fail 8 expect() calls Ran 2 tests across 1 file. [13.00ms]",
+          "verification": {
+            "taskId": "TASK-004",
+            "command": [
+              "bun",
+              "test",
+              "src/lib/flowread-chart-levels.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    },
+    "TASK-005": {
+      "taskId": "TASK-005",
+      "phase": "completed",
+      "records": [
+        {
+          "phase": "red",
+          "status": "failed",
+          "timestamp": "2026-12-05T07:10:16.591Z",
+          "evidence": "exit=1 classification=assertion — al FlowRead integration > should evaluate FlowRead snapshot from SimulationState with Volume Profile and Options [9.45ms] (pass) SMC Terminal FlowRead integration > should emit non-repainting FlowRead signals on bar history [9.35ms] 1 pass 1 fail 2 expect() calls Ran 2 tests across 1 file. [37.00ms]",
+          "verification": {
+            "taskId": "TASK-005",
+            "command": [
+              "bun",
+              "test",
+              "src/components/smc-terminal/terminal-flowread.test.ts"
+            ],
+            "classification": "assertion",
+            "reason": "targeted test executed and failed at an assertion"
+          }
+        },
+        {
+          "phase": "green",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:13:00.193Z",
+          "evidence": "exit=0 classification=none — FlowRead integration > should evaluate FlowRead snapshot from SimulationState with Volume Profile and Options [29.49ms] (pass) SMC Terminal FlowRead integration > should emit non-repainting FlowRead signals on bar history [30.45ms] 2 pass 0 fail 25 expect() calls Ran 2 tests across 1 file. [90.00ms]",
+          "verification": {
+            "taskId": "TASK-005",
+            "command": [
+              "bun",
+              "test",
+              "src/components/smc-terminal/terminal-flowread.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        },
+        {
+          "phase": "refactor",
+          "status": "passed",
+          "timestamp": "2026-12-05T07:14:11.764Z",
+          "evidence": "exit=0 classification=none — FlowRead integration > should evaluate FlowRead snapshot from SimulationState with Volume Profile and Options [15.90ms] (pass) SMC Terminal FlowRead integration > should emit non-repainting FlowRead signals on bar history [19.60ms] 2 pass 0 fail 25 expect() calls Ran 2 tests across 1 file. [48.00ms]",
+          "verification": {
+            "taskId": "TASK-005",
+            "command": [
+              "bun",
+              "test",
+              "src/components/smc-terminal/terminal-flowread.test.ts"
+            ],
+            "classification": null,
+            "reason": "command exited 0"
+          }
+        }
+      ]
+    }
+  }
+}
