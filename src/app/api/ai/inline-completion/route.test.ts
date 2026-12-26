@@ -7,6 +7,7 @@ describe("inline-completion route", () => {
     expect(res.status).toBe(200);
     const data = (await res.json()) as { models: string[]; defaultModel: string };
     expect(data.models).toContain("gpt-oss:20b:cloud");
+    expect(data.models).toContain("nemotron-3.5-super:cloud");
   });
 
   test("sanitizeCompletion strips code blocks and returns first line", () => {

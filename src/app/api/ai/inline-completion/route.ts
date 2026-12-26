@@ -17,7 +17,7 @@ export function sanitizeCompletion(raw: string): string {
 
 export async function GET() {
   return NextResponse.json({
-    models: [DEFAULT_COMPLETION_MODEL, "gpt-oss:20b:cloud", "nemotron-3-ultra:cloud", "mimo-v2.6-flash:cloud"],
+    models: [DEFAULT_COMPLETION_MODEL, "gpt-oss:20b:cloud", "nemotron-3.5-super:cloud", "mimo-v2.6-flash:cloud"],
     defaultModel: DEFAULT_COMPLETION_MODEL,
   });
 }
