@@ -55,6 +55,20 @@ jobs:
           npm ci --ignore-scripts
           npm run build
 
+      # `file:../../libraries/telegram-format`: a checkout outside this repo.
+      # actions/checkout only writes inside the workspace, so move it into place.
+      - uses: actions/checkout@v7
+        with:
+          repository: shubhamtaywade82/telegram-format
+          path: telegram-format
+      - name: Build telegram-format
+        run: |
+          mkdir -p ../../libraries
+          mv telegram-format ../../libraries/telegram-format
+          cd ../../libraries/telegram-format
+          pnpm install --frozen-lockfile
+          pnpm build
+
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bunx prisma generate
