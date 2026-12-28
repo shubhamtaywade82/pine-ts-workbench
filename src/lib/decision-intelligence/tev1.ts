@@ -20,7 +20,7 @@ export interface ModelPricingTier {
 
 /** Verified cloud models ranked by token efficiency and reasoning quality */
 export const CLOUD_PRICING_MODELS: readonly ModelPricingTier[] = [
-  { id: "nemotron-3-super:cloud", name: "Nemotron 3 Super", tier: "realtime", inputPerM: 0.015, cachedInputPerM: 0.015, outputPerM: 0.6 },
+  { id: "nemotron-3.5-super:cloud", name: "Nemotron 3.5 Super", tier: "realtime", inputPerM: 0.19, cachedInputPerM: 0.025, outputPerM: 0.63 },
   { id: "mimo-v2.6-flash:cloud", name: "MIMO v2.6 Flash", tier: "realtime", inputPerM: 0.14, cachedInputPerM: 0.0028, outputPerM: 0.28 },
   { id: "gpt-oss:20b:cloud", name: "GPT-OSS 20B", tier: "realtime", inputPerM: 0.07, cachedInputPerM: 0.035, outputPerM: 0.3 },
   { id: "beam:cloud", name: "Beam", tier: "realtime", inputPerM: 0.125, cachedInputPerM: 0.015, outputPerM: 0.4 },
@@ -29,8 +29,7 @@ export const CLOUD_PRICING_MODELS: readonly ModelPricingTier[] = [
   { id: "mimo-v2.6-pro:cloud", name: "MIMO v2.6 Pro", tier: "reasoning", inputPerM: 0.435, cachedInputPerM: 0.0036, outputPerM: 0.87 },
   { id: "gemma4:cloud", name: "Gemma 4", tier: "reasoning", inputPerM: 0.14, cachedInputPerM: 0.05, outputPerM: 0.4 },
   { id: "minimax-m3:cloud", name: "MiniMax M3", tier: "reasoning", inputPerM: 0.6, cachedInputPerM: 0.12, outputPerM: 2.4 },
-  { id: "kimi-k2.7-code:cloud", name: "Kimi k2.7 Code", tier: "coding", inputPerM: 0.95, cachedInputPerM: 0.19, outputPerM: 4.0 },
-  { id: "deepseek-v4-pro:cloud", name: "DeepSeek v4 Pro", tier: "coding", inputPerM: 1.32, cachedInputPerM: 0.044, outputPerM: 3.96, offPeakEligible: true },
+  { id: "glm-5.4:cloud", name: "GLM 5.4", tier: "coding", inputPerM: 1.4, cachedInputPerM: 0.26, outputPerM: 4.4 },
 ];
 
 /** Returns true if current time is outside 12:00-18:00 UTC on weekdays or anytime on weekends. */
