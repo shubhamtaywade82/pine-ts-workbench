@@ -47,6 +47,10 @@ export function closedRuns(setups: readonly LiquiditySetup[], costBps: number): 
   return closed;
 }
 
+/** The setup that ended most recently. The list is in break order, and an older break can end after a newer one. */
+export const latestEnded = (setups: readonly LiquiditySetup[]): LiquiditySetup | undefined =>
+  setups.reduce<LiquiditySetup | undefined>((last, s) => (s.endIdx !== undefined && s.endIdx >= (last?.endIdx ?? 0) ? s : last), undefined);
+
 /** One road the checklist is about: a setup still pending or open on it, or a road only being watched. */
 export interface LiquidityRunItem {
   readonly road: Road;

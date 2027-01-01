@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { buildSession, ensureBars } from "./terminal-simulation";
 import { PERP_ROUND_TRIP_COST_BPS, SPOT_ROUND_TRIP_COST_BPS, costBpsForScope, roundTripCostBps } from "./terminal-costs";
-import { closedRuns, liquidityRunSignals, liquidityRunView, liquidityRunsFor } from "./terminal-liquidity-run";
+import { closedRuns, latestEnded, liquidityRunSignals, liquidityRunView, liquidityRunsFor } from "./terminal-liquidity-run";
 import { collectSignals, evaluateLiquidityRuns } from "./terminal-signal-stats";
 import { resolveOutcomes, type JournalEvent } from "./terminal-journal";
 import { drawLiquidityRun } from "./terminal-liquidity-run-painter";
@@ -61,6 +61,14 @@ describe("liquidity run on the terminal", () => {
         side.slice(1).forEach((s, i) => expect(s.breakIdx).toBeGreaterThan(side[i]!.endIdx!));
       }
     }
+  });
+
+  it("should report the setup that ended last, not the one that broke last", () => {
+    const base = liquidityRunsFor(sessions[0]!.bars, 898, 10).setups[0]!;
+    const older = { ...base, breakIdx: 10, endIdx: 60 };
+    const newer = { ...base, breakIdx: 20, endIdx: 30 };
+    expect(latestEnded([older, newer])).toBe(older);
+    expect(latestEnded([{ ...base, endIdx: undefined }])).toBeUndefined();
   });
 
   it("should emit one collectSignals entry per triggered setup", () => {

@@ -1,6 +1,6 @@
 import React from "react";
 import { netRewardRisk, runNetBps, type LiquiditySetup, type NoTrade, type TradeExit } from "@/lib/liquidity-run";
-import type { LiquidityRunItem, LiquidityRunView } from "./terminal-liquidity-run";
+import { latestEnded, type LiquidityRunItem, type LiquidityRunView } from "./terminal-liquidity-run";
 import type { TradePlan } from "./terminal-trade-plan";
 import { fmtP } from "./terminal-formatters";
 import styles from "./smc-terminal.module.css";
@@ -76,7 +76,7 @@ function Checklist({ item, atr, decimals, onFocusPrice, onApplyPlan }: Checklist
 /** The liquidity-run checklist for every unfinished setup and watched road, and how the last setup ended. */
 export function TerminalLiquidityRunPanel({ view, costBps, decimals, onFocusPrice, onApplyPlan }: Props): React.JSX.Element {
   const { result, items } = view;
-  const last = [...result.setups].reverse().find((s) => s.phase === "DONE");
+  const last = latestEnded(result.setups);
 
   return (
     <>
