@@ -4,8 +4,9 @@ import type { Venue } from "./terminal-venue";
 export const SPOT_ROUND_TRIP_COST_BPS = 20;
 /**
  * USDⓈ-M perpetuals: 0.05% taker per side, a regular user's rate in Binance's futures fee FAQ
- * (binance.com/en/support/faq/360033544231, updated 2026-05-01). Maker fills (0.02%), BNB and VIP discounts
- * would lower it; slippage and funding are not included.
+ * (updated 2026-05-01; check the live fee table for the current rate):
+ * https://www.binance.com/en/support/faq/binance-futures-fee-structure-fee-calculations-360033544231
+ * Maker fills (0.02%), BNB and VIP discounts would lower it; slippage and funding are not included.
  */
 export const PERP_ROUND_TRIP_COST_BPS = 10;
 
