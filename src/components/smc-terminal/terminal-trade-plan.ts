@@ -1,4 +1,4 @@
-import { ROUND_TRIP_COST_BPS } from "./terminal-signal-stats";
+import { SPOT_ROUND_TRIP_COST_BPS } from "./terminal-costs";
 import type { KeyLevels } from "./terminal-key-levels";
 import type { MarketContext } from "./terminal-market-context";
 import type { MtfRow } from "./use-multi-timeframe-bias";
@@ -32,7 +32,7 @@ const BPS = 10_000;
 const EMPTY: Omit<PlanMetrics, "isValid" | "problem"> = { riskPct: 0, rewardPct: 0, rr: 0, netRr: 0, units: 0, notional: 0, riskAmount: 0, feeAmount: 0 };
 
 /** Position size and reward-to-risk for a plan, sizing the position so a stop-out loses `riskFraction` of the account. */
-export function planMetrics(plan: TradePlan, accountSize: number, riskFraction: number, feeBps: number = ROUND_TRIP_COST_BPS): PlanMetrics {
+export function planMetrics(plan: TradePlan, accountSize: number, riskFraction: number, feeBps: number = SPOT_ROUND_TRIP_COST_BPS): PlanMetrics {
   const sign = plan.side === "long" ? 1 : -1;
   const riskPerUnit = sign * (plan.entry - plan.stop);
   const rewardPerUnit = sign * (plan.target - plan.entry);

@@ -81,7 +81,7 @@ const windowEndingAt = (closed: Bar[], idx: number): Bar[] => closed.slice(Math.
  * Judges every closed bar not yet seen, oldest first, so a missed bar is caught up on instead of skipped. The very first
  * call only records where things stand: whatever already happened before watching began is not a trigger.
  */
-export function processClosedBars(state: WatchState, closed: Bar[], alignment: "up" | "down" | "none"): WatchResult {
+export function processClosedBars(state: WatchState, closed: Bar[], alignment: "up" | "down" | "none", costBps?: number): WatchResult {
   if (closed.length < MIN_BARS) return { state, triggers: [] };
   const lastIdx = closed.length - 1;
   const isFirstRun = state.lastProcessedT === undefined;
@@ -93,7 +93,7 @@ export function processClosedBars(state: WatchState, closed: Bar[], alignment: "
   for (const i of unseen) {
     const window = windowEndingAt(closed, i);
     context = computeMarketContext(window, window.length);
-    const detection = detectTriggers(trigger, { bars: window, count: window.length, bias: context?.bias, alignment });
+    const detection = detectTriggers(trigger, { bars: window, count: window.length, bias: context?.bias, alignment, costBps });
     trigger = detection.state;
     if (!isFirstRun) triggers.push(...detection.triggers.map((t) => ({ ...t, barsAgo: lastIdx - i })));
   }

@@ -6,12 +6,14 @@ import { planMetrics, planWarnings, type TradePlan } from "./terminal-trade-plan
 import type { MarketContext } from "./terminal-market-context";
 import { Tev1PlanVerdict } from "./terminal-tev1-pill";
 import type { MtfRow } from "./use-multi-timeframe-bias";
-import { ROUND_TRIP_COST_BPS } from "./terminal-signal-stats";
+import { roundTripCostBps } from "./terminal-costs";
+import type { Venue } from "./terminal-venue";
 import { fmtP, tickDecimals } from "./terminal-formatters";
 
 interface PlanPanelProps {
   state: SimulationState;
   symbol: string;
+  venue: Venue;
   isLive: boolean;
   curPrice: number;
   context?: MarketContext;
@@ -44,7 +46,7 @@ function PlanField({ label, value, onChange, step }: { label: string; value: str
 }
 
 /** Nearest levels around price, and a risk-first planner that draws entry, stop and target on the chart. */
-export function TerminalPlanPanel({ state, symbol, isLive, curPrice, context, mtf, onFocusPrice, onPlanChange }: PlanPanelProps): React.JSX.Element {
+export function TerminalPlanPanel({ state, symbol, venue, isLive, curPrice, context, mtf, onFocusPrice, onPlanChange }: PlanPanelProps): React.JSX.Element {
   const decimals = tickDecimals(state.tick);
   const floor = Math.floor(state.playhead);
   const levels = computeKeyLevels(state, floor, curPrice);
@@ -64,7 +66,8 @@ export function TerminalPlanPanel({ state, symbol, isLive, curPrice, context, mt
   }, [state.plan, decimals]);
 
   const plan: TradePlan = { side, entry: Number(entry), stop: Number(stop), target: Number(target) };
-  const metrics = planMetrics(plan, Number(account), Number(riskPct) / 100);
+  const costBps = roundTripCostBps(venue);
+  const metrics = planMetrics(plan, Number(account), Number(riskPct) / 100, costBps);
   const warnings = planWarnings({ plan, metrics, levels, context, mtf, riskPercent: Number(riskPct), funding: state.perp?.funding });
   useEffect(() => { onPlanChange(metrics.isValid ? plan : undefined); }, [side, entry, stop, target, metrics.isValid]);
 
@@ -112,7 +115,7 @@ export function TerminalPlanPanel({ state, symbol, isLive, curPrice, context, mt
         <div className={styles.planOut}>
           <span>Risk</span><b>{metrics.riskPct.toFixed(2)}%</b>
           <span>Reward</span><b>{metrics.rewardPct.toFixed(2)}%</b>
-          <span>R:R</span><b>{metrics.rr.toFixed(2)} <i>({metrics.netRr.toFixed(2)} after {ROUND_TRIP_COST_BPS} bps fees)</i></b>
+          <span>R:R</span><b>{metrics.rr.toFixed(2)} <i>({metrics.netRr.toFixed(2)} after {costBps} bps fees)</i></b>
           <span>Size</span><b>{metrics.units.toFixed(4)} · ${metrics.notional.toFixed(0)}</b>
           <span>Max loss</span><b>${metrics.riskAmount.toFixed(2)} + ${metrics.feeAmount.toFixed(2)} fees</b>
         </div>

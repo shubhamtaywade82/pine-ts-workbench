@@ -8,10 +8,12 @@ import { detectFormations } from "./terminal-formations";
 import { detectIndicatorEvents } from "./terminal-indicators";
 import { detectOiSignals } from "./terminal-oi-signals";
 import { flowReadSignals } from "./terminal-flowread";
+import { SPOT_ROUND_TRIP_COST_BPS } from "./terminal-costs";
+import { closedRuns, liquidityRunSignals, liquidityRunsFor } from "./terminal-liquidity-run";
+import { breakevenWinRate } from "@/lib/lab-stats";
+import type { TradeExit } from "@/lib/liquidity-run";
 
 export const HORIZONS = [3, 6, 12, 24] as const;
-// Binance spot taker fee is 0.1% per side; ignoring it flatters every short-horizon signal.
-export const ROUND_TRIP_COST_BPS = 20;
 export const MIN_SAMPLES = 20;
 
 const BPS = 10_000;
@@ -62,7 +64,7 @@ function biasSignals(bars: Bar[], count: number): SignalSample[] {
 }
 
 /** Every directional signal the terminal draws, un-capped, stamped with the bar it became known on. */
-export function collectSignals(bars: Bar[], count: number, includeBias: boolean = true): SignalSample[] {
+export function collectSignals(bars: Bar[], count: number, includeBias: boolean = true, costBps: number = SPOT_ROUND_TRIP_COST_BPS): SignalSample[] {
   const confirmed = bars.slice(0, count);
   const { swingLen } = DISPLAY_OPTIONS;
   const structure = analyzeStructure(confirmed, DISPLAY_OPTIONS);
@@ -86,6 +88,8 @@ export function collectSignals(bars: Bar[], count: number, includeBias: boolean 
   for (const e of detectIndicatorEvents(bars, count)) if (e.dir !== 0) samples.push({ name: e.kind, dir: e.dir, idx: e.idx });
   for (const s of detectOiSignals(bars, count)) samples.push({ name: s.name, dir: s.dir, idx: s.idx });
   for (const s of flowReadSignals(bars, count)) samples.push(s);
+  // A liquidity run only triggers when it still pays after costs, so the signal depends on the venue's rate.
+  for (const s of liquidityRunSignals(bars, count, costBps)) samples.push(s);
   if (includeBias) samples.push(...biasSignals(bars, count));
   return samples.filter((s) => s.idx < count);
 }
@@ -164,9 +168,9 @@ function withoutOverlap(samples: SignalSample[], horizon: number): SignalSample[
 }
 
 /** Forward-return statistics for every signal type and side over the first `count` confirmed bars. */
-export function evaluateSignals(bars: Bar[], count: number, horizon: number, costBps: number = ROUND_TRIP_COST_BPS): SignalStat[] {
+export function evaluateSignals(bars: Bar[], count: number, horizon: number, costBps: number = SPOT_ROUND_TRIP_COST_BPS): SignalStat[] {
   const groups = new Map<string, SignalSample[]>();
-  for (const s of collectSignals(bars, count)) {
+  for (const s of collectSignals(bars, count, true, costBps)) {
     if (s.idx + horizon >= count) continue;
     const key = `${s.name}|${s.dir}`;
     groups.set(key, [...(groups.get(key) ?? []), s]);
@@ -179,6 +183,39 @@ export function evaluateSignals(bars: Bar[], count: number, horizon: number, cos
     stats.push(summariseReturns(name, dir, returns, baselines[dir]));
   }
   return stats.sort((a, b) => a.name.localeCompare(b.name) || b.dir - a.dir);
+}
+
+/** Liquidity-run trades scored at their own stop and target instead of a fixed holding time. */
+export interface LiquidityRunStat {
+  dir: 1 | -1;
+  /** Trades that have exited; an open one is not counted. */
+  n: number;
+  hitPct: number;
+  ciLowPct: number;
+  ciHighPct: number;
+  avgNetBps: number;
+  /** Average result in units of the money risked. */
+  avgR: number;
+  /** Win rate at which the average win and loss seen here would break even. */
+  breakevenPct?: number;
+  exits: Record<TradeExit, number>;
+}
+
+/** One row per side that has at least one exited trade over the first `count` confirmed bars. */
+export function evaluateLiquidityRuns(bars: Bar[], count: number, costBps: number = SPOT_ROUND_TRIP_COST_BPS): LiquidityRunStat[] {
+  const runs = closedRuns(liquidityRunsFor(bars, count, costBps).setups, costBps);
+  return ([1, -1] as const).flatMap((dir) => {
+    const side = runs.filter((r) => r.dir === dir);
+    if (side.length === 0) return [];
+    const returns = side.map((r) => r.netBps);
+    const [ciLowPct, ciHighPct] = wilsonInterval(returns.filter((r) => r > 0).length, returns.length);
+    const exits: Record<TradeExit, number> = { TARGET: 0, STOP: 0, BACK_INSIDE: 0, TIME: 0 };
+    for (const r of side) exits[r.end] += 1;
+    return [{
+      dir, n: side.length, hitPct: winShare(returns), ciLowPct, ciHighPct, avgNetBps: mean(returns),
+      avgR: mean(side.map((r) => r.r)), breakevenPct: breakevenWinRate(returns), exits,
+    }];
+  });
 }
 
 export type SignalVerdict = "edge" | "no-edge" | "too-few";

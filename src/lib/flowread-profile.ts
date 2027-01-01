@@ -175,6 +175,38 @@ function extractNodes(bins: readonly VolumeProfileBin[], meanVol: number): { hvn
   return { hvns, lvns };
 }
 
+export interface PriceBand {
+  readonly low: number;
+  readonly high: number;
+}
+
+const meanBinVolume = (profile: VolumeProfileResult): number =>
+  profile.bins.length > 0 ? profile.totalVolume / profile.bins.length : 0;
+
+/** High-volume areas as price bands with edges: each run of neighbouring bins at or above the HVN threshold. */
+export function heavyBands(profile: VolumeProfileResult): PriceBand[] {
+  const threshold = meanBinVolume(profile) * HVN_MULT;
+  const bands: PriceBand[] = [];
+  let open: { low: number; high: number } | undefined;
+  for (const bin of profile.bins) {
+    if (threshold > 0 && bin.volume >= threshold) {
+      open = open ? { low: open.low, high: bin.high } : { low: bin.low, high: bin.high };
+    } else if (open) {
+      bands.push(open);
+      open = undefined;
+    }
+  }
+  if (open) bands.push(open);
+  return bands;
+}
+
+/** Share of the bins centred inside `band` that are at or below the LVN threshold, 0..1. */
+export function thinBinShare(profile: VolumeProfileResult, band: PriceBand): number {
+  const threshold = meanBinVolume(profile) * LVN_MULT;
+  const inside = profile.bins.filter((b) => b.price > band.low && b.price < band.high);
+  return inside.length > 0 ? inside.filter((b) => b.volume <= threshold).length / inside.length : 0;
+}
+
 /** Computes a Volume Profile histogram with POC, 70% VAH/VAL, HVN peaks, and LVN valleys. */
 export function computeVolumeProfile(bars: readonly FlowBar[], binCount = 24): VolumeProfileResult | undefined {
   const valid = bars.filter((b) => b.v > 0 && Number.isFinite(b.l) && Number.isFinite(b.h));

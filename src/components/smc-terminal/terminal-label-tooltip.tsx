@@ -4,6 +4,7 @@ import type { Bar, LabelHit } from "./terminal-types";
 import { trackRecord, type JournalEvent } from "./terminal-journal";
 import { verdictOf } from "./terminal-signal-stats";
 import { HISTORY_HORIZON, historyStats } from "./terminal-focus";
+import { costBpsForScope } from "./terminal-costs";
 
 interface Props {
   hover: { px: number; py: number };
@@ -27,7 +28,7 @@ function recordLine(label: LabelHit, props: Props): string | undefined {
 
 function historyLine(label: LabelHit, props: Props): string | undefined {
   if (!label.signal) return undefined;
-  const stat = historyStats(props.bars, props.count).get(`${label.signal.kind}|${label.signal.dir}`);
+  const stat = historyStats(props.bars, props.count, costBpsForScope(props.scope.symbol)).get(`${label.signal.kind}|${label.signal.dir}`);
   if (!stat || stat.n === 0) return "History: no completed trades in the loaded bars.";
   const verdict = { edge: "EDGE?", "no-edge": "no edge", "too-few": "too few" }[verdictOf(stat)];
   return `History (${props.count} bars, exit after ${HISTORY_HORIZON}): ${stat.n} trades · ${stat.hitPct.toFixed(0)}% won vs ${stat.baselineHitPct.toFixed(0)}% base · ${stat.avgNetBps.toFixed(0)} bps (${verdict})`;

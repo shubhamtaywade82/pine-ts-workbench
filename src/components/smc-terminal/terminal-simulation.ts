@@ -48,6 +48,8 @@ export interface SimulationState {
   perp?: PerpContext;
   /** Crypto options positioning (GEX, DEX, Charm, Vanna, Gamma Flip) when available. */
   options?: CryptoOptionsPositioning;
+  /** Round-trip cost of the chosen venue; spot when unset. */
+  costBps?: number;
   /** Unified FlowRead strategy snapshot for canvas/AI/sidebar. */
   flowRead?: FlowReadSnapshot;
   /** Perpetuals only: latest mark price, drawn as a reference line. */

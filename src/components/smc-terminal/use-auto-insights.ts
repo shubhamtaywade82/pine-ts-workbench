@@ -8,6 +8,7 @@ import { INTERVAL_MINUTES, stateFromBars } from "./terminal-watcher";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { alignmentOf } from "./terminal-context-badge";
 import { computeKeyLevels } from "./terminal-key-levels";
+import { costBpsForScope } from "./terminal-costs";
 import { detectTriggers, EMPTY_TRIGGER_STATE, type TriggerState } from "./terminal-triggers";
 import { addEvents, eventId, journalFeed, loadJournal, resolveOutcomes, saveJournal, learnedRecord, type JournalEvent } from "./terminal-journal";
 import { buildAiSnapshot } from "./terminal-ai-snapshot";
@@ -105,7 +106,7 @@ export function useAutoInsights({ symbol, tf, state, closedBars, context, mtf, i
     const price = bars[closedBars - 1].c;
     const alignment = alignmentOf(latest.current.mtf).label;
     const detection = detectTriggers(triggerStateRef.current, {
-      bars, count: closedBars, bias: latest.current.context?.bias,
+      bars, count: closedBars, bias: latest.current.context?.bias, costBps: costBpsForScope(symbol),
       alignment: alignment.startsWith("ALIGNED ▲") ? "up" : alignment.startsWith("ALIGNED ▼") ? "down" : "none",
     });
     triggerStateRef.current = detection.state;
