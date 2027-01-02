@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChartInterval } from "@/lib/public-binance-feed";
 import { VENUE_FEEDS, type Venue } from "./terminal-venue";
+import { roundTripCostBps } from "./terminal-costs";
 import type { Bar } from "./terminal-types";
 import type { MtfRow } from "./use-multi-timeframe-bias";
 import { alignmentOf } from "./terminal-context-badge";
@@ -95,7 +96,7 @@ export function useTimeframeWatcher({ symbol, venue, activeInterval, settings, o
         if (isDisposed) return;
         feed.closed = mergeClosedBars(feed.closed, convertBars(raw));
         const previousT = feed.state.lastProcessedT;
-        const result = processClosedBars(feed.state, feed.closed, alignmentOfRows(WATCH_INTERVALS.flatMap((i) => rowByInterval.get(i) ?? [])));
+        const result = processClosedBars(feed.state, feed.closed, alignmentOfRows(WATCH_INTERVALS.flatMap((i) => rowByInterval.get(i) ?? [])), roundTripCostBps(venue));
         feed.state = result.state;
         const isNew = result.state.lastProcessedT !== previousT;
         if (result.context) {

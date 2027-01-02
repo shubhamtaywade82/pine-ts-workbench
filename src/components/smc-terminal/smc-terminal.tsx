@@ -32,6 +32,7 @@ import { useTev1 } from "./use-tev1";
 import { usePerpStats } from "./use-perp-stats";
 import { useCryptoOptions } from "./use-crypto-options";
 import { evaluateTerminalFlowRead } from "./terminal-flowread";
+import { roundTripCostBps } from "./terminal-costs";
 import { oiByBar } from "./terminal-positioning";
 import { basisBps } from "./terminal-derivs";
 import type { WatchFeed } from "./use-timeframe-watcher";
@@ -48,7 +49,7 @@ const DEFAULT_TF = 5;
 
 const DEF_PARAMS: TerminalParams = {
   zoom: 96, candle: "hollow", theme: "ion", rays: true, ladder: true, fvg: true, filled: false,
-  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, focus: true, oi: true, ma: true, indicators: true, vp: true, gex: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, binOverride: 0, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, speed: 1, follow: true, sideW: 380, sideCollapsed: false,
+  bos: true, ob: true, liq: true, pd: false, flow: true, candles: true, anatomy: true, formations: true, focus: true, oi: true, ma: true, indicators: true, vp: true, lrlr: true, gex: true, vol: true, grid: true, gridAlpha: 0.3, pulled: true, binOverride: 0, rayScale: 1, ladderW: 110, glow: 0.6, density: 1, speed: 1, follow: true, sideW: 380, sideCollapsed: false,
 };
 
 export function SmcTerminal(): React.JSX.Element {
@@ -90,12 +91,15 @@ export function SmcTerminal(): React.JSX.Element {
   });
   const mtfRows = watcher.rows;
   const marketContext = useMemo(() => computeMarketContext(ui.sim.bars, closedBars, bookTilt), [ui.sim.bars, closedBars, bookTilt]);
+  const costBps = roundTripCostBps(venue);
   const flowRead = useMemo(
-    () => evaluateTerminalFlowRead(ui.sim, closedBars, ui.curPrice, bookTilt),
-    [ui.sim, closedBars, ui.curPrice, bookTilt, cryptoOptions, perpStats?.read, markPrice],
+    () => evaluateTerminalFlowRead({ ...ui.sim, costBps }, closedBars, ui.curPrice, bookTilt),
+    [ui.sim, closedBars, ui.curPrice, bookTilt, cryptoOptions, perpStats?.read, markPrice, costBps],
   );
   useEffect(() => { simRef.current.options = cryptoOptions; }, [cryptoOptions, ui.sim]);
   useEffect(() => { simRef.current.flowRead = flowRead; }, [flowRead, ui.sim]);
+  // The canvas and focus filter read the sim, so the venue's cost rides along on it.
+  useEffect(() => { simRef.current.costBps = costBps; }, [costBps, ui.sim]);
   const insights = useAutoInsights({ symbol: journalSymbol, tf: ui.tf, state: ui.sim, closedBars, context: marketContext, mtf: mtfRows, isLive: isLiveFeed });
   ingestRef.current = insights.ingest;
   const tev1Read = useTev1({ symbol, state: ui.sim, closedBars, context: marketContext, isLive: isLiveFeed });

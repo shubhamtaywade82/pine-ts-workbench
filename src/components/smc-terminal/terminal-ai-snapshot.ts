@@ -2,6 +2,7 @@ import type { SimulationState } from "./terminal-simulation";
 import { computeKeyLevels, type KeyLevel } from "./terminal-key-levels";
 import { bookBalance, type MarketContext } from "./terminal-market-context";
 import { collectSignals } from "./terminal-signal-stats";
+import { costBpsForScope } from "./terminal-costs";
 import { planMetrics, planWarnings, type TradePlan } from "./terminal-trade-plan";
 import { alignmentOf } from "./terminal-context-badge";
 import { fmtTf, tickDecimals } from "./terminal-formatters";
@@ -50,9 +51,9 @@ const levelOf = (l: KeyLevel, decimals: number): AiSnapshot["levelsAbove"][numbe
   label: l.label, price: round(l.price, decimals), distancePct: round(l.distPct, 2), distanceAtr: round(l.distAtr, 1), structural: l.isStructural,
 });
 
-function planOf(plan: TradePlan | undefined, decimals: number): AiSnapshot["plan"] {
+function planOf(plan: TradePlan | undefined, decimals: number, costBps: number): AiSnapshot["plan"] {
   if (!plan) return undefined;
-  const m = planMetrics(plan, ACCOUNT_FOR_PLAN, RISK_FOR_PLAN);
+  const m = planMetrics(plan, ACCOUNT_FOR_PLAN, RISK_FOR_PLAN, costBps);
   if (!m.isValid) return undefined;
   return {
     side: plan.side, entry: round(plan.entry, decimals), stop: round(plan.stop, decimals), target: round(plan.target, decimals),
@@ -103,6 +104,7 @@ function factsOf(s: Omit<AiSnapshot, "facts">): string[] {
 export function buildAiSnapshot({ symbol, state, price, context, mtf, trigger }: SnapshotInput): AiSnapshot {
   const decimals = tickDecimals(state.tick);
   const count = Math.floor(state.playhead);
+  const costBps = costBpsForScope(symbol);
   const levels = computeKeyLevels(state, count, price);
   const { bids, asks } = bookBalance(state.book, state.tick, price);
   const snapshot: Omit<AiSnapshot, "facts"> = {
@@ -120,12 +122,12 @@ export function buildAiSnapshot({ symbol, state, price, context, mtf, trigger }:
     levelsAbove: levels.above.slice(0, LEVELS_PER_SIDE).map((l) => levelOf(l, decimals)),
     levelsBelow: levels.below.slice(0, LEVELS_PER_SIDE).map((l) => levelOf(l, decimals)),
     nearbyBook: { bidsPct: bids + asks > 0 ? Math.round((bids / (bids + asks)) * 100) : 50 },
-    recentSignals: collectSignals(state.bars, count, false)
+    recentSignals: collectSignals(state.bars, count, false, costBps)
       .filter((s) => s.idx >= count - RECENT_SIGNAL_BARS)
       .map((s) => ({ name: s.name, direction: s.dir === 1 ? ("long" as const) : ("short" as const), barsAgo: count - 1 - s.idx }))
       .sort((a, b) => a.barsAgo - b.barsAgo),
-    planWarnings: state.plan ? planWarnings({ plan: state.plan, metrics: planMetrics(state.plan, ACCOUNT_FOR_PLAN, RISK_FOR_PLAN), levels, context, mtf, riskPercent: RISK_FOR_PLAN * 100, funding: state.perp?.funding }) : [],
-    plan: planOf(state.plan, decimals),
+    planWarnings: state.plan ? planWarnings({ plan: state.plan, metrics: planMetrics(state.plan, ACCOUNT_FOR_PLAN, RISK_FOR_PLAN, costBps), levels, context, mtf, riskPercent: RISK_FOR_PLAN * 100, funding: state.perp?.funding }) : [],
+    plan: planOf(state.plan, decimals, costBps),
   };
   return { facts: [...(trigger ? [trigger] : []), ...factsOf(snapshot), ...flowReadAiFacts(state.flowRead)], ...snapshot };
 }

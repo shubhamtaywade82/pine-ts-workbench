@@ -47,6 +47,7 @@ export const LEGEND_ITEMS: ReadonlyArray<{ mark: string; name: string; meaning: 
   { mark: "◎", name: "held", meaning: "wall was tested and survived", color: "var(--lime)" },
   { mark: "✕", name: "pulled", meaning: "wall vanished (cancelled or filled)", color: "var(--amber)" },
   { mark: "▤", name: "VP / LVN", meaning: "session volume profile: POC, VAH/VAL & fast-travel LVNs", color: "var(--cyan)" },
+  { mark: "▒", name: "LRLR", meaning: "liquidity run: thin road from a busy zone to the next, with entry, stop and target", color: "var(--violet)" },
   { mark: "γ", name: "GEX / FLIP", meaning: "options dealer call/put walls, gamma flip & negative pivot", color: "var(--magenta)" },
 ];
 
@@ -194,6 +195,8 @@ export interface TerminalParams {
   indicators: boolean;
   /** Session/Rolling Volume Profile (POC, VAH/VAL, LVNs). */
   vp: boolean;
+  /** Low-resistance liquidity run: the road, its edge and target, and past triggers. */
+  lrlr: boolean;
   /** Crypto Options GEX levels (Call/Put walls, Gamma Flip). */
   gex: boolean;
   pulled: boolean;

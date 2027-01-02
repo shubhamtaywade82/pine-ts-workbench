@@ -1,4 +1,5 @@
 import type { Bar } from "./terminal-types";
+import { SPOT_ROUND_TRIP_COST_BPS } from "./terminal-costs";
 import { evaluateSignals, type SignalStat } from "./terminal-signal-stats";
 
 export const HISTORY_HORIZON = 6;
@@ -12,14 +13,14 @@ const MAX_ZONE_ATR = 3;
 const ATR_LEN = 14;
 
 // Keyed by bar array: the chart and each watched timeframe hold their own, and a single slot made them evict each other.
-const cache = new WeakMap<Bar[], { count: number; stats: Map<string, SignalStat> }>();
+const cache = new WeakMap<Bar[], { count: number; costBps: number; stats: Map<string, SignalStat> }>();
 
 /** Back-test of every signal over the loaded bars, computed once per closed bar and shared by the chart and tooltips. */
-export function historyStats(bars: Bar[], count: number): Map<string, SignalStat> {
+export function historyStats(bars: Bar[], count: number, costBps: number = SPOT_ROUND_TRIP_COST_BPS): Map<string, SignalStat> {
   const hit = cache.get(bars);
-  if (hit && hit.count === count) return hit.stats;
-  const stats = new Map(evaluateSignals(bars, count, HISTORY_HORIZON).map((s) => [`${s.name}|${s.dir}`, s]));
-  cache.set(bars, { count, stats });
+  if (hit && hit.count === count && hit.costBps === costBps) return hit.stats;
+  const stats = new Map(evaluateSignals(bars, count, HISTORY_HORIZON, costBps).map((s) => [`${s.name}|${s.dir}`, s]));
+  cache.set(bars, { count, costBps, stats });
   return stats;
 }
 
@@ -43,8 +44,8 @@ function averageTrueRange(bars: Bar[], count: number): number {
 }
 
 /** The filter focus mode applies to every label layer: recent, directional, and not shown by history to lose. */
-export function buildFocusFilter(bars: Bar[], count: number): FocusFilter {
-  const stats = historyStats(bars, count);
+export function buildFocusFilter(bars: Bar[], count: number, costBps?: number): FocusFilter {
+  const stats = historyStats(bars, count, costBps);
   const close = bars[count - 1]?.c ?? 0;
   const reach = averageTrueRange(bars, count) * MAX_ZONE_ATR;
   return {

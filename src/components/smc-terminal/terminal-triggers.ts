@@ -33,16 +33,18 @@ interface DetectionInput {
   count: number;
   bias?: Bias;
   alignment: "up" | "down" | "none";
+  /** Round-trip cost of the venue; spot when unset. */
+  costBps?: number;
 }
 
 const directionOf = (bias: Bias | undefined): 1 | -1 | undefined => (bias === "BULLISH" ? 1 : bias === "BEARISH" ? -1 : undefined);
 
 /** Triggers that fired on the latest closed bar, and the state to carry forward. Pure: no clock, no storage. */
-export function detectTriggers(previous: TriggerState, { bars, count, bias, alignment }: DetectionInput): { triggers: DetectedTrigger[]; state: TriggerState } {
+export function detectTriggers(previous: TriggerState, { bars, count, bias, alignment, costBps }: DetectionInput): { triggers: DetectedTrigger[]; state: TriggerState } {
   const last = bars[count - 1];
   if (!last || last.t === previous.lastBarTime) return { triggers: [], state: previous };
   const found: Omit<DetectedTrigger, "t" | "price">[] = [];
-  for (const s of collectSignals(bars, count, false)) {
+  for (const s of collectSignals(bars, count, false, costBps)) {
     if (s.idx === count - 1) found.push({ kind: s.name as TriggerKind, dir: s.dir });
   }
   const biasDir = directionOf(bias);

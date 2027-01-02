@@ -2,6 +2,7 @@ import { evaluateFlowRead, type FlowReadSnapshot } from "@/lib/flowread-engine";
 import { bookBalance } from "./terminal-market-context";
 import type { SimulationState } from "./terminal-simulation";
 import type { SignalSample } from "./terminal-signal-stats";
+import { liquidityRunView } from "./terminal-liquidity-run";
 import type { Bar } from "./terminal-types";
 
 const SIGNAL_MIN_BARS = 30;
@@ -26,6 +27,7 @@ export function evaluateTerminalFlowRead(
     oiQuadrant: state.perp?.positioning?.quadrant,
     oiChangePct: state.perp?.positioning?.oiChangePct,
     bookImbalance: tilt,
+    thinBookDepth: liquidityRunView(state, count, state.costBps).isDownsideThin,
     options: state.options,
     activeSide: state.plan?.side,
   });

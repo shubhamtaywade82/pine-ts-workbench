@@ -2,10 +2,14 @@ import React from "react";
 import type { FlowReadSnapshot } from "@/lib/flowread-engine";
 import type { TradePlan } from "./terminal-trade-plan";
 import { fmtP } from "./terminal-formatters";
+import { TerminalLiquidityRunPanel } from "./terminal-liquidity-run-panel";
+import type { LiquidityRunView } from "./terminal-liquidity-run";
 import styles from "./smc-terminal.module.css";
 
 interface Props {
   snapshot?: FlowReadSnapshot;
+  liquidityRun: LiquidityRunView;
+  costBps: number;
   decimals: number;
   onFocusPrice: (price: number) => void;
   onApplyPlan: (plan: TradePlan) => void;
@@ -15,7 +19,7 @@ const fmtUsd = (v: number): string =>
   Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(1)}k` : v.toFixed(0);
 
 /** 3-Step FlowRead Strategy, Volume Profile, Crypto Options Greeks, and 6-Factor Crash Risk tab. */
-export function TerminalFlowReadPanel({ snapshot, decimals, onFocusPrice, onApplyPlan }: Props): React.JSX.Element {
+export function TerminalFlowReadPanel({ snapshot, liquidityRun, costBps, decimals, onFocusPrice, onApplyPlan }: Props): React.JSX.Element {
   if (!snapshot) return <div className={styles.sigPanel}><div className={styles.sigIntro}>Waiting for bar history…</div></div>;
   const { context, location, confirmation, crashRisk, options, sessionVp, rollingVp, plan } = snapshot;
   const vp = sessionVp ?? rollingVp;
@@ -47,6 +51,8 @@ export function TerminalFlowReadPanel({ snapshot, decimals, onFocusPrice, onAppl
           </div>
         </>
       )}
+
+      <TerminalLiquidityRunPanel view={liquidityRun} costBps={costBps} decimals={decimals} onFocusPrice={onFocusPrice} onApplyPlan={onApplyPlan} />
 
       <div className={styles.sigIntro}>OPTIONS POSITIONING {options?.optionsAvailable ? `(${options.methodology})` : "· UNAVAILABLE"}</div>
       {options?.optionsAvailable ? (

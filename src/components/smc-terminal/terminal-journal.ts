@@ -1,7 +1,8 @@
 import type { Bar } from "./terminal-types";
 import type { DetectedTrigger } from "./terminal-triggers";
 import { historyStats } from "./terminal-focus";
-import { MIN_SAMPLES, baselineReturns, netBps, summariseReturns, verdictOf, ROUND_TRIP_COST_BPS, type SignalStat } from "./terminal-signal-stats";
+import { MIN_SAMPLES, baselineReturns, netBps, summariseReturns, verdictOf, type SignalStat } from "./terminal-signal-stats";
+import { costBpsForScope } from "./terminal-costs";
 
 export const OUTCOME_HORIZONS = [6, 12] as const;
 export const JOURNAL_KEY = "smc-terminal:journal:v1";
@@ -62,7 +63,7 @@ export function addEvents(journal: JournalEvent[], added: JournalEvent[]): Journ
  * a timestamp, and so can two symbols, so matching on time alone would resolve an event against the wrong series.
  */
 export function resolveOutcomes(
-  journal: JournalEvent[], bars: Bar[], count: number, scope: { symbol: string; tf: number }, costBps: number = ROUND_TRIP_COST_BPS,
+  journal: JournalEvent[], bars: Bar[], count: number, scope: { symbol: string; tf: number }, costBps: number = costBpsForScope(scope.symbol),
 ): JournalEvent[] {
   const indexByTime = new Map(bars.slice(0, count).map((b, i) => [b.t, i]));
   return journal.map((event) => {
@@ -90,7 +91,7 @@ export function trackRecord(journal: JournalEvent[], kind: string, dir: 1 | -1, 
   const returns = journal
     .filter((e) => e.kind === kind && e.dir === dir && e.symbol === scope.symbol && e.tf === scope.tf && e.outcomes[horizon] !== undefined)
     .map((e) => e.outcomes[horizon] as number);
-  const stat = summariseReturns(kind, dir, returns, baselineReturns(bars, count, horizon, dir, ROUND_TRIP_COST_BPS));
+  const stat = summariseReturns(kind, dir, returns, baselineReturns(bars, count, horizon, dir, costBpsForScope(scope.symbol)));
   return { stat, standing: standingOf(stat), source: "journal" };
 }
 
@@ -105,7 +106,7 @@ export function combinedRecord(live: TrackRecord, history: SignalStat | undefine
 
 /** What the terminal has learned about one trigger on this symbol and timeframe, from the journal or the loaded history. */
 export function learnedRecord(journal: JournalEvent[], kind: string, dir: 1 | -1, scope: { symbol: string; tf: number }, bars: Bar[], count: number): TrackRecord {
-  return combinedRecord(trackRecord(journal, kind, dir, scope, bars, count), historyStats(bars, count).get(`${kind}|${dir}`));
+  return combinedRecord(trackRecord(journal, kind, dir, scope, bars, count), historyStats(bars, count, costBpsForScope(scope.symbol)).get(`${kind}|${dir}`));
 }
 
 export interface FeedTrigger extends DetectedTrigger {

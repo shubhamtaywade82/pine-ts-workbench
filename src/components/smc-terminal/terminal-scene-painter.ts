@@ -11,6 +11,7 @@ import { drawLiquidations } from "./terminal-liquidation-painter";
 import { buildFocusFilter, type FocusFilter } from "./terminal-focus";
 import { drawHtfLevels } from "./terminal-htf-painter";
 import { drawVolumeProfile } from "./terminal-vp-painter";
+import { drawLiquidityRun } from "./terminal-liquidity-run-painter";
 import { drawGexLevels } from "./terminal-gex-painter";
 
 interface SceneContext {
@@ -232,7 +233,7 @@ export function sceneInputs(
   const pxPerBar = (layout.w / viewport.visible) * dpr;
   const pxPerPrice = (layout.h / (viewport.maxP - viewport.minP)) * dpr;
   return [
-    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi, state.liquidations, state.htfLevels, state.options, state.flowRead,
+    state.bars, state.bars.length, floor, state.tick, state.zones, state.bigsSnap[floor], state.oi, state.liquidations, state.htfLevels, state.options, state.flowRead, state.costBps,
     Math.round(viewport.center * pxPerBar), Math.round(viewport.visible * 100),
     Math.round(viewport.minP * pxPerPrice), Math.round(viewport.maxP * pxPerPrice),
     params, theme, layout.w, layout.h, dpr, highlightPrice,
@@ -268,7 +269,7 @@ export function drawScene(
   const range = viewport.maxP - viewport.minP;
   const pstep = niceAxisStep(range, state.tick);
   const ctx: SceneContext = { c, layout, viewport, bw, labels: [], theme };
-  const focus = params.focus ? buildFocusFilter(state.bars, Math.min(floor, state.bars.length)) : undefined;
+  const focus = params.focus ? buildFocusFilter(state.bars, Math.min(floor, state.bars.length), state.costBps) : undefined;
 
   // Focus draws at minimal density (fewest labels per layer) without the long anatomy notes. On 1s/1m a typical bar
   // moves less than half the round-trip fee, so the chart's own patterns and zones are noise: focus swaps them for
@@ -281,6 +282,8 @@ export function drawScene(
   if (p.vp && state.flowRead) drawVolumeProfile(c, state.flowRead.sessionVp ?? state.flowRead.rollingVp, layout, viewport, theme, state.tick);
   if (p.gex && state.options) drawGexLevels(c, state.options, layout, viewport, theme, state.tick);
   if (isExecutionView && state.htfLevels) drawHtfLevels(c, state.htfLevels, layout, viewport, theme);
+  // Under the candles: the road is a backdrop, not a mark over price.
+  if (p.lrlr) drawLiquidityRun(ctx, state, floor, focus);
   drawFvgZones(ctx, state, floor, p, theme, focus);
   drawSmcLayers(ctx, state, floor, p, theme, focus);
   const hits = drawRails(ctx, state, floor, p, theme);

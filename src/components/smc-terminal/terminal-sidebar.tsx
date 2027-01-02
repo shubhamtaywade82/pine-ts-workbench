@@ -12,6 +12,8 @@ import { TerminalSignalPanel } from "./terminal-signal-panel";
 import { TerminalPlanPanel } from "./terminal-plan-panel";
 import { TerminalAiPanel } from "./terminal-ai-panel";
 import { TerminalFlowReadPanel } from "./terminal-flowread-panel";
+import { liquidityRunView } from "./terminal-liquidity-run";
+import { roundTripCostBps } from "./terminal-costs";
 import type { FlowReadSnapshot } from "@/lib/flowread-engine";
 import type { AutoInsights } from "./use-auto-insights";
 import type { TradePlan } from "./terminal-trade-plan";
@@ -240,12 +242,14 @@ export function TerminalSidebar({
       {tab === "flow" && (
         <TerminalFlowReadPanel
           snapshot={flowRead}
+          liquidityRun={liquidityRunView(state, floor, roundTripCostBps(venue))}
+          costBps={roundTripCostBps(venue)}
           decimals={tickDecimals(state.tick)}
           onFocusPrice={onFocusPrice}
           onApplyPlan={(p) => { onPlanChange(p); setTab("plan"); }}
         />
       )}
-      {tab === "plan" && <TerminalPlanPanel state={state} symbol={symbol} isLive={isLiveFeed} curPrice={curPrice} context={context} mtf={mtf} onFocusPrice={onFocusPrice} onPlanChange={onPlanChange} />}
+      {tab === "plan" && <TerminalPlanPanel state={state} symbol={symbol} venue={venue} isLive={isLiveFeed} curPrice={curPrice} context={context} mtf={mtf} onFocusPrice={onFocusPrice} onPlanChange={onPlanChange} />}
       {tab === "signals" && <TerminalSignalPanel state={state} symbol={symbol} venue={venue} isLive={isLiveFeed} />}
       {(tab === "split" || tab === "levels") && (
         <>
